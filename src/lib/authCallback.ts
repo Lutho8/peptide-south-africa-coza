@@ -1,9 +1,11 @@
 import { getDashboardHref, PASSWORD_RECOVERY_PATH } from '@/lib/authRedirect';
 
-export type AuthCodeExchange = (code: string) => Promise<{
+type AuthSessionResult = Promise<{
   data: { session: unknown | null };
   error: { message?: string } | null;
 }>;
+export type AuthCodeExchange = (code: string) => AuthSessionResult;
+type LegacyAuthSession = (credentials: { access_token: string; refresh_token: string }) => AuthSessionResult;
 
 export interface AuthCallbackOutcome {
   status: 'success' | 'error';
@@ -23,12 +25,14 @@ export interface AuthCallbackOutcome {
  * Keep callback detection in one place so BrowserRouter, HashRouter and legacy
  * root callbacks cannot drift into different sign-in behaviour.
  */
-export function isAuthCallbackLocation(pathname: string, search: string): boolean {
+export function isAuthCallbackLocation(pathname: string, search: string, hash = ''): boolean {
   if (pathname === '/auth/callback' || pathname === '/auth/callback/') return true;
   if (pathname !== '/' && pathname !== '') return false;
 
   const params = new URLSearchParams(search);
-  return params.has('code') || params.has('error') || params.has('error_description');
+  const fragment = new URLSearchParams(hash.replace(/^#/, ''));
+  return params.has('code') || params.has('error') || params.has('error_description')
+    || fragment.has('access_token') || fragment.has('error');
 }
 
 /**
@@ -39,11 +43,15 @@ export function isAuthCallbackLocation(pathname: string, search: string): boolea
 export async function resolveAuthCallback(
   search: string,
   exchangeCodeForSession: AuthCodeExchange,
+  legacy?: { hash: string; setSession: LegacyAuthSession },
 ): Promise<AuthCallbackOutcome> {
   const params = new URLSearchParams(search);
-  const providerError = params.get('error');
+  const fragment = new URLSearchParams(legacy?.hash.replace(/^#/, '') ?? '');
+  const providerError = params.get('error') || fragment.get('error');
+  const accessToken = fragment.get('access_token');
+  const refreshToken = fragment.get('refresh_token');
   const code = params.get('code');
-  const isPasswordRecovery = params.get('flow') === 'password-recovery';
+  const isPasswordRecovery = params.get('flow') === 'password-recovery' || fragment.get('type') === 'recovery';
 
   if (providerError) {
     return {
@@ -54,7 +62,13 @@ export async function resolveAuthCallback(
     };
   }
 
-  if (!code) {
+  const completeSession = code
+    ? () => exchangeCodeForSession(code)
+    : legacy && accessToken && refreshToken
+      ? () => legacy.setSession({ access_token: accessToken, refresh_token: refreshToken })
+      : null;
+
+  if (!completeSession) {
     return {
       status: 'error',
       message: 'This sign-in link is incomplete or has already been used. Please start again.',
@@ -64,11 +78,11 @@ export async function resolveAuthCallback(
   }
 
   try {
-    const { data, error } = await exchangeCodeForSession(code);
+    const { data, error } = await completeSession();
     if (error) {
       return {
         status: 'error',
-        message: 'We could not complete sign-in. Please try again or use an email sign-in link.',
+        message: 'We could not verify this link. Start again and open the new link in the browser where you requested it.',
         redirectTo: '/',
         reason: 'exchange_error',
       };

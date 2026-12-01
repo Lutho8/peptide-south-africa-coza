@@ -45,7 +45,7 @@ interface DailyLogScreenProps {
 export function DailyLogScreen({ onOpenMeasurement }: DailyLogScreenProps) {
   const { user } = useAuth();
   const { toast } = useToast();
-  const { doses, isLoading, isSyncing, isCloudEnabled, addDose, updateDose, deleteDose, getDosesForDate } = useDailyDoses();
+  const { doses, isLoading, isSyncing, readStatus, addDose, updateDose, deleteDose, getDosesForDate } = useDailyDoses();
   const { sites, records: administrationRecords, logRecord: logAdministrationRecord } = useInjectionRecordsCloud();
   
   const [currentMonth, setCurrentMonth] = useState(new Date());
@@ -344,13 +344,13 @@ export function DailyLogScreen({ onOpenMeasurement }: DailyLogScreenProps) {
         <div className="flex items-center gap-2">
           {isSyncing ? (
             <Loader2 size={16} className="animate-spin text-primary" />
-          ) : isCloudEnabled ? (
+          ) : readStatus === 'cloud' ? (
             <Cloud size={16} className="text-primary" />
           ) : (
             <CloudOff size={16} className="text-muted-foreground" />
           )}
           <span className="text-xs text-muted-foreground">
-            {isCloudEnabled ? 'Synced' : 'Local'}
+            {isSyncing ? 'Backing up…' : readStatus === 'cloud' ? 'Cloud history loaded' : 'Showing device history'}
           </span>
         </div>
       </div>

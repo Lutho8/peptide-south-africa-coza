@@ -54,7 +54,7 @@ const queryClient = new QueryClient();
  * immediately, regardless of whether the active router is Browser or Hash.
  */
 const App = () => {
-  const [isCallback] = useState(() => isAuthCallbackLocation(window.location.pathname, window.location.search));
+  const [isCallback] = useState(() => isAuthCallbackLocation(window.location.pathname, window.location.search, window.location.hash));
 
   // If this is an OAuth callback, render the callback handler directly
   // bypassing the router so the code exchange can happen immediately.

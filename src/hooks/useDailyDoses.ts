@@ -3,7 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
-import { getStoredData, setStoredData, STORAGE_KEYS } from '@/services/storage';
+import { getActiveUserId, getStoredData, setStoredData, STORAGE_KEYS } from '@/services/storage';
 import { enqueue as enqueueOffline } from '@/services/offlineQueue';
 import { recoveredRecordId } from '@/services/migration';
 
@@ -35,9 +35,14 @@ export function useDailyDoses() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSyncing, setIsSyncing] = useState(false);
 
+  const [readStatus, setReadStatus] = useState<'loading' | 'cloud' | 'device'>('loading');
+
   // Load doses from Supabase or localStorage
   const loadDoses = useCallback(async () => {
+    const isCurrentAccount = () => getActiveUserId() === (user?.id ?? null);
+    if (!isCurrentAccount()) return;
     setIsLoading(true);
+    setReadStatus('loading');
     try {
       if (user) {
         const localBeforeCloud = loadLocalDoses();
@@ -48,6 +53,7 @@ export function useDailyDoses() {
           .eq('user_id', user.id)
           .order('date', { ascending: false });
 
+        if (!isCurrentAccount()) return;
         if (error) throw error;
 
         const mappedDoses: DailyDoseEntry[] = (data || []).map(d => ({
@@ -87,10 +93,11 @@ export function useDailyDoses() {
               })),
               { onConflict: 'id' },
             );
+            if (!isCurrentAccount()) return;
             if (recoveryError) throw recoveryError;
             toast({ title: 'Unsynced entries restored', description: `${localOnly.length} local ${localOnly.length === 1 ? 'entry is' : 'entries are'} now backed up.` });
           } finally {
-            setIsSyncing(false);
+            if (isCurrentAccount()) setIsSyncing(false);
           }
         }
 
@@ -98,16 +105,20 @@ export function useDailyDoses() {
           .filter((dose, index, all) => all.findIndex((item) => item.id === dose.id) === index);
         setDoses(merged);
         saveLocalDoses(merged);
+        setReadStatus('cloud');
       } else {
         // Use localStorage when not logged in (guest namespace)
         setDoses(loadLocalDoses());
+        setReadStatus('device');
       }
     } catch (error) {
+      if (!isCurrentAccount()) return;
       console.error('Error loading doses:', error);
+      setReadStatus('device');
       // Fallback to localStorage
       setDoses(loadLocalDoses());
     } finally {
-      setIsLoading(false);
+      if (isCurrentAccount()) setIsLoading(false);
     }
   }, [toast, user]);
 
@@ -115,6 +126,7 @@ export function useDailyDoses() {
   // from a previous user never flashes on screen.
   useEffect(() => {
     setDoses([]);
+    setIsSyncing(false);
     setIsLoading(true);
     loadDoses();
   }, [user?.id, loadDoses]);
@@ -171,6 +183,7 @@ export function useDailyDoses() {
           const isOffline = typeof navigator !== 'undefined' && navigator.onLine === false;
           if (!isOffline) throw netErr;
           console.warn('addDose offline — enqueuing');
+          setReadStatus('device');
           await enqueueOffline('daily_doses', 'insert', row);
         }
       }
@@ -208,6 +221,7 @@ export function useDailyDoses() {
           if (error) throw error;
         } catch (netErr) {
           console.warn('updateDose offline — enqueuing', netErr);
+          setReadStatus('device');
           await enqueueOffline('daily_doses', 'update', patch, doseId);
         }
       }
@@ -231,6 +245,7 @@ export function useDailyDoses() {
           if (error) throw error;
         } catch (netErr) {
           console.warn('deleteDose offline — enqueuing', netErr);
+          setReadStatus('device');
           await enqueueOffline('daily_doses', 'delete', {}, doseId);
         }
       }
@@ -259,6 +274,7 @@ export function useDailyDoses() {
     doses,
     isLoading,
     isSyncing,
+    readStatus,
     isCloudEnabled: !!user,
     addDose,
     updateDose,

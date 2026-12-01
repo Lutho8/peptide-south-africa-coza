@@ -126,4 +126,9 @@ npm run dev
 
 ## Domain-specific note
 
-All canonical and OAuth return URLs must use `https://peptide-south-africa.co.za` in production.
+The current public host is `https://www.peptide-south-africa.co.za`. The bare domain redirects there. Supabase must allow the exact browser-origin return URLs:
+
+- `https://www.peptide-south-africa.co.za/auth/callback`
+- `https://www.peptide-south-africa.co.za/auth/callback?flow=password-recovery`
+
+Use the existing account to verify sign-in on two devices. Request recovery from the new device and open the email link in the same browser that requested it. PKCE uses a verifier stored in that browser. Confirm that both devices show the same account and saved records after sign-in. Test closed-app notification delivery separately on the supported mobile platforms.

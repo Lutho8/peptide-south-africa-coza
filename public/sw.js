@@ -275,12 +275,8 @@ async function checkDueNotifications() {
     }
     for (const { reminder, notificationId } of notificationsToShow) {
       await markNotificationFired(notificationId);
-      const title = reminder.mode === 'computed' && reminder.body
-        ? `💉 ${reminder.peptideName}`
-        : `💉 Time for ${reminder.peptideName}`;
-      const body = reminder.body || `Scheduled dose: ${reminder.dose} at ${reminder.time}`;
-      await self.registration.showNotification(title, {
-        body,
+      await self.registration.showNotification('PSA reminder', {
+        body: 'Open the app to view your reminder.',
         icon: '/favicon.png',
         badge: '/favicon.png',
         tag: notificationId,
@@ -348,8 +344,8 @@ self.addEventListener('push', (event) => {
   try {
     const data = event.data.json();
     event.waitUntil(
-      self.registration.showNotification(data.title || '💉 Dose Reminder', {
-        body: data.body || 'Time for your scheduled dose',
+      self.registration.showNotification('PSA reminder', {
+        body: 'Open the app to view your reminder.',
         icon: '/favicon.png',
         badge: '/favicon.png',
         tag: data.tag || 'dose-reminder',

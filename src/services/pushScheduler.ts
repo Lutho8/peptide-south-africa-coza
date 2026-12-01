@@ -1,5 +1,5 @@
 // IndexedDB-based push notification scheduler for service worker
-import { getStoredData, STORAGE_KEYS } from './storage';
+import { getNotificationSettings, getStoredData, STORAGE_KEYS } from './storage';
 
 const DB_NAME = 'peptide-reminders-db';
 const DB_VERSION = 2;
@@ -280,6 +280,7 @@ export async function syncRemindersToIndexedDB(): Promise<void> {
     }>>(STORAGE_KEYS.SCHEDULED_REMINDERS, []);
     
     // Map to ScheduledReminder format
+    const enabledOnDevice = getNotificationSettings().enabled;
     const scheduledReminders: ScheduledReminder[] = reminders.map(r => ({
       id: r.id,
       peptideId: r.peptide_id,
@@ -287,7 +288,7 @@ export async function syncRemindersToIndexedDB(): Promise<void> {
       dose: r.dose,
       time: r.time,
       days: r.days || [],
-      enabled: r.enabled,
+      enabled: enabledOnDevice && r.enabled,
     }));
     
     await replaceWeeklyRemindersInIndexedDB(scheduledReminders);

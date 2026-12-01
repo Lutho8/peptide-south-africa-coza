@@ -68,8 +68,8 @@ export function showDoseReminder(
     return null;
   }
 
-  const notification = new Notification(`💉 Time for ${peptideName}`, {
-    body: `Scheduled dose: ${dose} at ${time}\nClick to mark as taken or snooze`,
+  const notification = new Notification('PSA reminder', {
+    body: 'Open the app to view your reminder.',
     icon: '/favicon.ico',
     badge: '/favicon.ico',
     tag: `dose-${peptideName}-${time}`,

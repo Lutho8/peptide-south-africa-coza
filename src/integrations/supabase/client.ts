@@ -77,6 +77,9 @@ export const supabase = createClient<Database, 'tracker'>(SUPABASE_URL, SUPABASE
   auth: {
     storage: authStorage,
     persistSession: isBrowser,
+    flowType: 'pkce',
+    // The callback page exchanges each code exactly once.
+    detectSessionInUrl: false,
     autoRefreshToken: isBrowser,
   }
 });

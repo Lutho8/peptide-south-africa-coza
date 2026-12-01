@@ -7,6 +7,8 @@ import {
   setActiveUserId,
   initializeStorage,
 } from '@/services/storage';
+import { cancelAllLocalNotifications } from '@/services/capacitorNotifications';
+import { cancelAllNotifications } from '@/services/notifications';
 import { clearAllScheduledNotifications } from '@/services/pushScheduler';
 import { shouldPromptForMigration } from '@/services/migration';
 import { DataMigrationModal } from '@/components/auth/DataMigrationModal';
@@ -188,7 +190,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Clear scheduled reminders + active OS notifications BEFORE auth sign-out
     // so the previous user's reminders never fire for the next user.
     try {
-      await clearAllScheduledNotifications();
+      cancelAllNotifications();
+      await Promise.all([clearAllScheduledNotifications(), cancelAllLocalNotifications()]);
     } catch (err) {
       console.warn('Failed to clear scheduled notifications on sign-out:', err);
     }

@@ -11,9 +11,13 @@ import { toast } from 'sonner';
 import {
   isNativePlatform,
   initializeLocalNotifications,
+  hasLocalNotificationPermission,
   scheduleDoseReminder,
+  cancelDoseReminder,
   registerNotificationActions,
 } from '@/services/capacitorNotifications';
+import { getNotificationSettings, saveNotificationSettings } from '@/services/storage';
+import { forceSyncAndCheck } from '@/services/pushScheduler';
 import { SEOHead } from '@/components/seo/SEOHead';
 import { cn } from '@/lib/utils';
 
@@ -22,7 +26,7 @@ const DAY_NAMES = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 function nextFireTime(time: string, days: string[]): Date {
   const [h, m] = time.split(':').map(Number);
   const now = new Date();
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i <= 7; i++) {
     const d = new Date(now);
     d.setDate(d.getDate() + i);
     d.setHours(h, m, 0, 0);
@@ -49,6 +53,8 @@ export default function TodayRemindersScreen() {
   const [permission, setPermission] = useState<NotificationPermission | 'unsupported'>(
     typeof Notification !== 'undefined' ? Notification.permission : 'unsupported'
   );
+  const [deviceEnabled, setDeviceEnabled] = useState(() => getNotificationSettings().enabled);
+  const alertsEnabled = deviceEnabled && permission === 'granted';
   const [enabling, setEnabling] = useState(false);
 
   const todays = useMemo(() => {
@@ -59,41 +65,50 @@ export default function TodayRemindersScreen() {
       .sort((a, b) => a.next.getTime() - b.next.getTime());
   }, [reminders]);
 
-  // Schedule on native platform whenever today's enabled list changes.
+  const nextReminder = reminders
+    .filter((reminder) => reminder.enabled)
+    .map((reminder) => nextFireTime(reminder.time, reminder.days))
+    .sort((first, second) => first.getTime() - second.getTime())[0];
+
   useEffect(() => {
     if (!isNativePlatform()) return;
-    (async () => {
-      try {
-        await initializeLocalNotifications();
-        await registerNotificationActions();
-        for (const r of todays) {
-          if (!r.enabled) continue;
-          await scheduleDoseReminder(r.id, r.peptide_name, r.dose, r.next, r.peptide_id);
-        }
-      } catch (e) {
-        console.error('native schedule failed', e);
+    void hasLocalNotificationPermission()
+      .then((granted) => setPermission(granted ? 'granted' : 'denied'))
+      .catch(() => setPermission('unsupported'));
+  }, []);
+
+  useEffect(() => {
+    if (!isNativePlatform() || !alertsEnabled || isLoading) return;
+    let current = true;
+    void (async () => {
+      await registerNotificationActions();
+      for (const reminder of reminders) {
+        if (!current) break;
+        if (!reminder.enabled) await cancelDoseReminder(reminder.id);
+        else await scheduleDoseReminder(reminder.id, reminder.peptide_name, reminder.dose, nextFireTime(reminder.time, reminder.days), reminder.peptide_id);
       }
-    })();
-  }, [todays]);
+    })().catch(() => toast.error('This device could not schedule alerts.'));
+    return () => { current = false; };
+  }, [alertsEnabled, isLoading, reminders]);
 
   const enablePush = async () => {
     setEnabling(true);
     try {
-      if (isNativePlatform()) {
-        const ok = await initializeLocalNotifications();
-        if (ok) {
-          await registerNotificationActions();
-          setPermission('granted');
-          toast.success('Notifications enabled on this device');
-        } else {
-          toast.error('Notifications were not granted');
-        }
-      } else {
-        const perm = await Notification.requestPermission();
-        setPermission(perm);
-        if (perm === 'granted') toast.success('Notifications enabled');
-        else toast.error('Notifications blocked. Enable in browser settings.');
+      const native = isNativePlatform();
+      const granted = native
+        ? await initializeLocalNotifications()
+        : (await Notification.requestPermission()) === 'granted';
+      setPermission(granted ? 'granted' : 'denied');
+      if (!granted) {
+        toast.error('Notifications are blocked. You can enable them in device settings.');
+        return;
       }
+      saveNotificationSettings({ ...getNotificationSettings(), enabled: true });
+      setDeviceEnabled(true);
+      if (!native) await forceSyncAndCheck();
+      toast.success('Notifications enabled on this device');
+    } catch {
+      toast.error('This device could not enable alerts.');
     } finally {
       setEnabling(false);
     }
@@ -144,34 +159,42 @@ export default function TodayRemindersScreen() {
         <div
           className={cn(
             'rounded-xl border p-4 flex items-center justify-between gap-3',
-            permission === 'granted'
+            alertsEnabled
               ? 'border-green-500/30 bg-green-500/10'
               : 'border-primary/30 bg-primary/10'
           )}
         >
           <div className="flex items-center gap-3 min-w-0">
-            {permission === 'granted' ? (
+            {alertsEnabled ? (
               <Bell size={20} className="text-green-500 shrink-0" />
             ) : (
               <BellOff size={20} className="text-primary shrink-0" />
             )}
             <div className="min-w-0">
               <p className="text-sm font-medium">
-                Push notifications {permission === 'granted' ? 'enabled' : 'off'}
+                Device alerts {alertsEnabled ? 'enabled' : 'off'}
               </p>
               <p className="text-xs text-muted-foreground">
-                {permission === 'granted'
-                  ? 'You will receive dose alerts on this device.'
+                {alertsEnabled
+                  ? 'Alerts are allowed. Delivery depends on your device and browser.'
                   : 'Enable to get alerts on your phone at dose time.'}
               </p>
             </div>
           </div>
-          {permission !== 'granted' && (
-            <Button size="sm" onClick={enablePush} disabled={enabling || permission === 'unsupported'}>
+          {!alertsEnabled && (
+            <Button size="sm" onClick={enablePush} disabled={enabling || (permission === 'unsupported' && !isNativePlatform())}>
               {enabling ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Enable'}
             </Button>
           )}
         </div>
+
+        {nextReminder && (
+          <p className="text-sm text-muted-foreground">
+            Next scheduled reminder <strong className="text-foreground">{new Intl.DateTimeFormat(undefined, {
+              weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
+            }).format(nextReminder)}</strong>
+          </p>
+        )}
 
         {isLoading ? (
           <div className="flex justify-center py-12">
