@@ -1,5 +1,6 @@
 import { AlertTriangle, ExternalLink, FileText, FlaskConical, Shield } from 'lucide-react';
 import { AIAgentPanel } from '@/components/ai/AIAgentPanel';
+import { CompoundResearchGuide } from '@/components/research/CompoundResearchGuide';
 import { StartingDoseCard } from '@/components/dosage/StartingDoseCard';
 import { CategoryBadge } from '@/components/ui/CategoryBadge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -35,9 +36,7 @@ export function PeptideDetailModal({ peptide, open, onOpenChange }: PeptideDetai
 
         {peptide && (
           <div className="space-y-4">
-            <div className="rounded-xl border border-primary/20 bg-primary/5 p-3 text-xs leading-relaxed text-muted-foreground">
-              Explore the compound, check whether a starting-dose reference exists, and read the sources in context. Product-specific references need to match your prescribed medicine and indication.
-            </div>
+            <CompoundResearchGuide peptide={peptide} />
 
             <StartingDoseCard peptideId={peptide.id} peptideName={peptide.name} />
 

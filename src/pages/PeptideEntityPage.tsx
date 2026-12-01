@@ -1,6 +1,6 @@
 import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, ExternalLink, FlaskConical, Clock, Shield, BookOpen, AlertTriangle, Scale } from 'lucide-react';
-import { corePeptides, categoryConfig } from '@/data/peptides';
+import { corePeptides, peptides, categoryConfig } from '@/data/peptides';
 import { topPeptidesSlugs, categorySlugs } from '@/data/entitySlugs';
 import { SEOHead } from '@/components/seo/SEOHead';
 import { JsonLd, buildPeptideSchema } from '@/components/seo/JsonLd';
@@ -8,6 +8,7 @@ import { Breadcrumbs } from '@/components/seo/Breadcrumbs';
 import { GradientCard } from '@/components/ui/GradientCard';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { CompoundResearchGuide } from '@/components/research/CompoundResearchGuide';
 import { EvidencePassportCard } from '@/components/research/EvidencePassportCard';
 
 const BASE_URL = 'https://peptide-south-africa.co.za';
@@ -15,7 +16,7 @@ const BASE_URL = 'https://peptide-south-africa.co.za';
 export default function PeptideEntityPage() {
   const { slug } = useParams<{ slug: string }>();
   const peptideId = slug ? topPeptidesSlugs[slug] : undefined;
-  const peptide = corePeptides.find(p => p.id === peptideId);
+  const peptide = peptides.find(p => p.id === peptideId);
 
   if (!peptide || !slug) {
     return (
@@ -99,6 +100,8 @@ export default function PeptideEntityPage() {
             </GradientCard>
           )}
         </div>
+
+        <div className="mb-8"><CompoundResearchGuide peptide={peptide} /></div>
 
         <section className="mb-8">
           <EvidencePassportCard peptide={peptide} />
