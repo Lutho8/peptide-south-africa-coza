@@ -70,6 +70,12 @@ export function setupPushListeners(
   });
 }
 
+export async function hasLocalNotificationPermission(): Promise<boolean> {
+  if (!isNativePlatform()) return false;
+  const permission = await LocalNotifications.checkPermissions();
+  return permission.display === 'granted';
+}
+
 // Initialize local notifications
 export async function initializeLocalNotifications(): Promise<boolean> {
   if (!isNativePlatform()) {
@@ -225,8 +231,8 @@ export async function scheduleDoseReminder(
 
   await scheduleLocalNotification(
     numericId,
-    `💉 Time for ${peptideName}`,
-    `Scheduled dose: ${dose}`,
+    'PSA reminder',
+    'Open the app to view your reminder.',
     scheduledTime,
     {
       reminderId,

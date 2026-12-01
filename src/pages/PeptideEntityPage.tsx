@@ -109,6 +109,26 @@ export default function PeptideEntityPage() {
           </Button>
         </section>
 
+        {/* Research References */}
+        {peptide.notableStudies && peptide.notableStudies.length > 0 && (
+          <section className="mb-8">
+            <h2 className="text-xl font-bold text-foreground mb-3">Research findings and sources</h2>
+            <div className="space-y-2">
+              {peptide.notableStudies.map((study, i) => (
+                <GradientCard key={i} className="p-3">
+                  <p className="text-sm font-medium text-foreground">{study.title} ({study.year})</p>
+                  <p className="text-xs text-muted-foreground mt-1">{study.finding}</p>
+                  {study.doi && (
+                    <a href={`https://doi.org/${study.doi}`} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline flex items-center gap-1 mt-1">
+                      DOI: {study.doi} <ExternalLink size={10} />
+                    </a>
+                  )}
+                </GradientCard>
+              ))}
+            </div>
+          </section>
+        )}
+
         {/* Mechanism of Action */}
         <section className="mb-8">
           <h2 className="text-xl font-bold text-foreground mb-3 flex items-center gap-2">
@@ -163,26 +183,6 @@ export default function PeptideEntityPage() {
             )}
           </GradientCard>
         </section>
-
-        {/* Research References */}
-        {peptide.notableStudies && peptide.notableStudies.length > 0 && (
-          <section className="mb-8">
-            <h2 className="text-xl font-bold text-foreground mb-3">Notable Research</h2>
-            <div className="space-y-2">
-              {peptide.notableStudies.map((study, i) => (
-                <GradientCard key={i} className="p-3">
-                  <p className="text-sm font-medium text-foreground">{study.title} ({study.year})</p>
-                  <p className="text-xs text-muted-foreground mt-1">{study.finding}</p>
-                  {study.doi && (
-                    <a href={`https://doi.org/${study.doi}`} target="_blank" rel="noopener noreferrer" className="text-xs text-primary hover:underline flex items-center gap-1 mt-1">
-                      DOI: {study.doi} <ExternalLink size={10} />
-                    </a>
-                  )}
-                </GradientCard>
-              ))}
-            </div>
-          </section>
-        )}
 
         {/* Internal Linking: Related Peptides */}
         {relatedPeptides.length > 0 && (

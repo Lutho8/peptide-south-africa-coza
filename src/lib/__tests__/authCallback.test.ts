@@ -9,6 +9,8 @@ describe('authentication callback contract', () => {
     expect(isAuthCallbackLocation('/', '?error=access_denied')).toBe(true);
     expect(isAuthCallbackLocation('/dashboard', '?code=not-a-callback-here')).toBe(false);
     expect(isAuthCallbackLocation('/', '?utm_source=email')).toBe(false);
+    expect(isAuthCallbackLocation('/', '', '#access_token=legacy')).toBe(true);
+    expect(isAuthCallbackLocation('/', '', '#/dashboard')).toBe(false);
   });
 
   it('exchanges an OAuth code and always returns to the first-party dashboard', async () => {
@@ -31,6 +33,19 @@ describe('authentication callback contract', () => {
       reason: 'password_recovery',
       redirectTo: '/reset-password',
     });
+  });
+
+  it('restores a session from a legacy email fragment before routing to password setup', async () => {
+    const exchange = vi.fn();
+    const setSession = vi.fn().mockResolvedValue({ data: { session: { user: { id: 'existing-user' } } }, error: null });
+    const outcome = await resolveAuthCallback('', exchange, {
+      hash: '#access_token=legacy-access&refresh_token=legacy-refresh&type=recovery',
+      setSession,
+    });
+
+    expect(exchange).not.toHaveBeenCalled();
+    expect(setSession).toHaveBeenCalledWith({ access_token: 'legacy-access', refresh_token: 'legacy-refresh' });
+    expect(outcome).toMatchObject({ status: 'success', reason: 'password_recovery', redirectTo: '/reset-password' });
   });
 
   it.each([

@@ -21,7 +21,7 @@ interface AuthModalProps {
   defaultMode?: 'signin' | 'signup';
 }
 
-type AuthMode = 'signin' | 'signup' | 'magic-link' | 'forgot-password' | 'resend-confirmation';
+type AuthMode = 'signin' | 'signup' | 'help' | 'magic-link' | 'forgot-password' | 'resend-confirmation';
 
 const emailSchema = z.string().trim().email('Enter a valid email address').max(255);
 const passwordSchema = z.string().min(8, 'Password must be at least 8 characters').max(100);
@@ -29,8 +29,9 @@ const passwordSchema = z.string().min(8, 'Password must be at least 8 characters
 const MODE_COPY: Record<AuthMode, { title: string; description: string; submit: string }> = {
   signin: { title: 'Sign in to your dashboard', description: 'Use the same account that holds your protocols and tracking history.', submit: 'Sign in' },
   signup: { title: 'Create your tracker account', description: 'Save your pathway and continue your records across devices.', submit: 'Create account' },
-  'magic-link': { title: 'Email me a sign-in link', description: 'Use this if you previously signed in with Apple, Google, or cannot remember your password.', submit: 'Send secure sign-in link' },
-  'forgot-password': { title: 'Reset your password', description: 'We will email a secure recovery link without changing your saved account data.', submit: 'Send recovery link' },
+  help: { title: 'Trouble signing in?', description: 'Start with the sign-in method you used when you created your account.', submit: '' },
+  'magic-link': { title: 'Email me a sign-in link', description: 'Enter the email associated with your existing account. Open the link in this browser. If you used Apple Hide My Email, use the relay address listed in your Apple account.', submit: 'Send secure sign-in link' },
+  'forgot-password': { title: 'Reset your password', description: 'Open the recovery link in this browser to set a new password for your existing account.', submit: 'Send recovery link' },
   'resend-confirmation': { title: 'Resend confirmation', description: 'Request a fresh confirmation link for an unfinished email registration.', submit: 'Resend confirmation email' },
 };
 
@@ -78,6 +79,13 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signin' }: AuthMo
     }
   };
 
+  const showRecoveryFailure = (error: Error | null) => {
+    const status = (error as (Error & { status?: number }) | null)?.status;
+    if (status === undefined || status < 500) return false;
+    toast.error('Email delivery is temporarily unavailable. Try again shortly.');
+    return true;
+  };
+
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setNotice(null);
@@ -85,7 +93,7 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signin' }: AuthMo
     let normalizedEmail: string;
     try {
       normalizedEmail = emailSchema.parse(email).toLowerCase();
-      if (mode === 'signin' || mode === 'signup') passwordSchema.parse(password);
+      if (mode === 'signup') passwordSchema.parse(password);
     } catch (error) {
       if (error instanceof z.ZodError) toast.error(error.errors[0].message);
       return;
@@ -136,7 +144,7 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signin' }: AuthMo
 
       if (mode === 'magic-link') {
         const { error } = await sendSignInLink(normalizedEmail);
-        if (error) console.warn('[Auth] sign-in link request was not completed:', error.message);
+        if (showRecoveryFailure(error)) return;
         track('account_access_link_requested', { method: 'magic_link' });
         setNotice('If this email belongs to an account, a secure sign-in link is on its way. Check spam if it does not arrive.');
         return;
@@ -144,7 +152,7 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signin' }: AuthMo
 
       if (mode === 'forgot-password') {
         const { error } = await requestPasswordReset(normalizedEmail);
-        if (error) console.warn('[Auth] password recovery request was not completed:', error.message);
+        if (showRecoveryFailure(error)) return;
         track('account_access_link_requested', { method: 'password_recovery' });
         setNotice('If this email belongs to an account, a recovery link is on its way. Your dashboard records will not change.');
         return;
@@ -154,6 +162,8 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signin' }: AuthMo
       if (error) console.warn('[Auth] confirmation resend was not completed:', error.message);
       track('account_access_link_requested', { method: 'confirmation_resend' });
       setNotice('If confirmation is still required, a fresh link is on its way. Check spam if it does not arrive.');
+    } catch {
+      toast.error('The request could not be completed. Check your connection and try again.');
     } finally {
       setIsLoading(false);
     }
@@ -205,7 +215,7 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signin' }: AuthMo
 
               {!providers.apple && mode === 'signin' && (
                 <button type="button" className="w-full rounded-lg bg-muted/60 px-3 py-2 text-left text-xs text-muted-foreground hover:text-foreground" onClick={() => changeMode('magic-link')}>
-                  Previously used Apple? Restore the same account with a secure email sign-in link.
+                  Previously used Apple? Request a sign-in link for the email associated with that account.
                 </button>
               )}
             </div>
@@ -217,7 +227,15 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signin' }: AuthMo
           </>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+        {mode === 'help' ? (
+          <div className="space-y-3">
+            <p className="text-sm text-muted-foreground">If you used Google or Apple, return to sign-in and choose that provider with the same account.</p>
+            <Button variant="outline" className="w-full" onClick={() => changeMode('magic-link')}>Email me a sign-in link</Button>
+            <Button variant="outline" className="w-full" onClick={() => changeMode('forgot-password')}>Reset my password</Button>
+            <Button variant="outline" className="w-full" onClick={() => changeMode('resend-confirmation')}>Resend confirmation email</Button>
+            <Button variant="ghost" className="w-full" onClick={() => changeMode('signin')}>Back to sign in</Button>
+          </div>
+        ) : <form onSubmit={handleSubmit} className="space-y-4">
           {mode === 'signup' && (
             <div className="space-y-2">
               <Label htmlFor="displayName" className="text-sm flex items-center gap-2"><User size={14} />Display name</Label>
@@ -243,11 +261,7 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signin' }: AuthMo
           </Button>
 
           {mode === 'signin' && (
-            <div className="grid grid-cols-2 gap-2 text-xs">
-              <button type="button" onClick={() => changeMode('forgot-password')} className="rounded-lg p-2 text-primary hover:bg-primary/5">Forgot password?</button>
-              <button type="button" onClick={() => changeMode('magic-link')} className="rounded-lg p-2 text-primary hover:bg-primary/5">Email sign-in link</button>
-              <button type="button" onClick={() => changeMode('resend-confirmation')} className="col-span-2 rounded-lg p-2 text-muted-foreground hover:bg-muted">Resend confirmation email</button>
-            </div>
+            <Button type="button" variant="ghost" className="w-full text-primary" onClick={() => changeMode('help')} disabled={isLoading}>Trouble signing in?</Button>
           )}
 
           {mode === 'signup' ? (
@@ -257,7 +271,7 @@ export function AuthModal({ open, onOpenChange, defaultMode = 'signin' }: AuthMo
           ) : (
             <button type="button" onClick={() => changeMode('signin')} className="w-full text-center text-sm text-primary hover:underline">Back to sign in</button>
           )}
-        </form>
+        </form>}
       </DialogContent>
     </Dialog>
   );

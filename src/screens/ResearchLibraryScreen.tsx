@@ -123,7 +123,7 @@ export function ResearchLibraryScreen() {
 
       <div className="grid gap-2 sm:grid-cols-2">
         <Button asChild className="min-h-12 justify-start">
-          <Link to="/research/compare"><Scale className="mr-2 h-4 w-4" />Build your best-evidence research stack</Link>
+          <Link to="/research/compare"><Scale className="mr-2 h-4 w-4" />Browse research by topic</Link>
         </Button>
         <Button asChild variant="outline" className="min-h-12 justify-start">
           <Link to="/coa-vault"><FileLock2 className="mr-2 h-4 w-4" />Open your private COA vault</Link>

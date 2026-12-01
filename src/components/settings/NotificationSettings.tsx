@@ -20,6 +20,7 @@ import {
 import { 
   getServiceWorkerStatus, 
   isPushSupported,
+  syncRemindersToIndexedDB,
   forceSyncAndCheck
 } from '@/services/pushScheduler';
 import { ReminderManager } from '@/components/reminders/ReminderManager';
@@ -51,6 +52,7 @@ export function NotificationSettings() {
       setSettings(newSettings);
       saveNotificationSettings(newSettings);
       scheduleAllTodaysDoses();
+      void syncRemindersToIndexedDB();
     }
     setIsLoading(false);
   };
@@ -59,7 +61,8 @@ export function NotificationSettings() {
     const newSettings = { ...settings, enabled };
     setSettings(newSettings);
     saveNotificationSettings(newSettings);
-    
+    void syncRemindersToIndexedDB();
+
     if (enabled) {
       scheduleAllTodaysDoses();
     } else {
@@ -127,7 +130,7 @@ export function NotificationSettings() {
             <div>
               <h3 className="font-medium text-foreground">Enable Dose Reminders</h3>
               <p className="text-sm text-muted-foreground">
-                Get notified when it's time to take your peptides
+                Turn on alerts for a plan you already have from your clinician
               </p>
             </div>
           </div>
@@ -167,6 +170,7 @@ export function NotificationSettings() {
           </div>
           <Switch
             checked={settings.enabled}
+            aria-label="Enable reminders on this device"
             onCheckedChange={handleToggleEnabled}
           />
         </div>
@@ -215,11 +219,15 @@ export function NotificationSettings() {
               variant="outline"
               size="sm"
               className="w-full"
-              onClick={() => {
-                new Notification('Test Reminder', {
-                  body: 'This is how your dose reminders will appear!',
-                  icon: '/favicon.png'
-                });
+              onClick={async () => {
+                const options = { body: 'Open the app to view your reminder.', icon: '/favicon.png' };
+                try {
+                  const registration = await navigator.serviceWorker?.getRegistration();
+                  if (registration?.active) await registration.showNotification('PSA test reminder', options);
+                  else new Notification('PSA test reminder', options);
+                } catch {
+                  toast.error('This device could not show a test notification.');
+                }
               }}
             >
               Send Test Notification
@@ -232,14 +240,14 @@ export function NotificationSettings() {
                 <div>
                   <Label className="text-sm text-foreground">Background Notifications</Label>
                   <p className="text-xs text-muted-foreground">
-                    Works even when app is closed
+                    Delivery depends on your device and browser.
                   </p>
                 </div>
               </div>
               {isPushSupported() && swStatus === 'active' ? (
                 <Badge variant="outline" className="gap-1 text-primary border-primary/30">
                   <Check size={12} />
-                  Active
+                  Ready
                 </Badge>
               ) : (
                 <Badge variant="outline" className="text-muted-foreground">

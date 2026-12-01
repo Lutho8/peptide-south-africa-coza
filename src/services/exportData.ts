@@ -1,5 +1,7 @@
 import { 
-  getBodyCompositionHistory, 
+  getBodyCompositionHistory,
+  getStoredData,
+  setStoredData,
   getDoseLogs, 
   getDoseSchedules, 
   getCycles,
@@ -20,6 +22,8 @@ interface ExportData {
   doseLogs: DoseLog[];
   doseSchedules: DoseSchedule[];
   cycles: Cycle[];
+  dailyDoseHistory: unknown[];
+  savedReminders: unknown[];
 }
 
 function formatDate(): string {
@@ -34,6 +38,8 @@ function getAllData(): ExportData {
     doseLogs: getDoseLogs(),
     doseSchedules: getDoseSchedules(),
     cycles: getCycles(),
+    dailyDoseHistory: getStoredData<unknown[]>(STORAGE_KEYS.DAILY_DOSES, []),
+    savedReminders: getStoredData<unknown[]>(STORAGE_KEYS.SCHEDULED_REMINDERS, []),
   };
 }
 
@@ -154,27 +160,27 @@ export function importFromJSON(file: File): Promise<void> {
         
         // Import body composition - use correct storage key
         if (data.bodyComposition.length > 0) {
-          localStorage.setItem(STORAGE_KEYS.BODY_COMPOSITION, JSON.stringify(data.bodyComposition));
+          setStoredData(STORAGE_KEYS.BODY_COMPOSITION, data.bodyComposition);
         }
         
         // Import dose logs - use correct storage key
         if (data.doseLogs && data.doseLogs.length > 0) {
-          localStorage.setItem(STORAGE_KEYS.DOSE_LOGS, JSON.stringify(data.doseLogs));
+          setStoredData(STORAGE_KEYS.DOSE_LOGS, data.doseLogs);
         }
         
         // Import schedules - use correct storage key
         if (data.doseSchedules && data.doseSchedules.length > 0) {
-          localStorage.setItem(STORAGE_KEYS.DOSE_SCHEDULES, JSON.stringify(data.doseSchedules));
+          setStoredData(STORAGE_KEYS.DOSE_SCHEDULES, data.doseSchedules);
         }
         
         // Import cycles - use correct storage key
         if (data.cycles.length > 0) {
-          localStorage.setItem(STORAGE_KEYS.CYCLES, JSON.stringify(data.cycles));
+          setStoredData(STORAGE_KEYS.CYCLES, data.cycles);
         }
         
         // Import user profile - use correct storage key
         if (data.userProfile) {
-          localStorage.setItem(STORAGE_KEYS.USER_PROFILE, JSON.stringify(data.userProfile));
+          setStoredData(STORAGE_KEYS.USER_PROFILE, data.userProfile);
         }
         
         resolve();

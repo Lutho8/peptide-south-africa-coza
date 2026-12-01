@@ -53,7 +53,7 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
       exportAsJSON();
       toast({
         title: "Export successful",
-        description: "Your data has been exported as JSON.",
+        description: "Downloaded a private copy of the records stored on this device.",
       });
     } catch (error) {
       toast({
@@ -81,10 +81,10 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
         title: "Export successful",
         description: "Your data has been exported as CSV.",
       });
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: "Export failed",
-        description: error.message || "No data to export.",
+        description: error instanceof Error ? error.message : "No data to export.",
         variant: "destructive"
       });
     }
@@ -98,14 +98,14 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
       await importFromJSON(file);
       toast({
         title: "Import successful",
-        description: "Your data has been restored from backup.",
+        description: "Supported profile and tracker records have been imported.",
       });
       // Reload to reflect changes
       window.location.reload();
-    } catch (error: any) {
+    } catch (error) {
       toast({
         title: "Import failed",
-        description: error.message || "Could not import data.",
+        description: error instanceof Error ? error.message : "Could not import data.",
         variant: "destructive"
       });
     }
@@ -294,8 +294,8 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
             >
               <FileJson size={18} className="text-primary" />
               <div className="text-left">
-                <p className="font-medium text-foreground">Full Backup (JSON)</p>
-                <p className="text-xs text-muted-foreground">Export all data for backup</p>
+                <p className="font-medium text-foreground">Download device records (JSON)</p>
+                <p className="text-xs text-muted-foreground">Keep this file private. It may contain health information.</p>
               </div>
             </Button>
           </GradientCard>
@@ -363,7 +363,7 @@ export function SettingsScreen({ onBack }: SettingsScreenProps) {
             <Upload size={18} className="text-primary" />
             <div className="text-left">
               <p className="font-medium text-foreground">Restore from Backup</p>
-              <p className="text-xs text-muted-foreground">Import JSON backup file</p>
+              <p className="text-xs text-muted-foreground">Restore supported profile and tracker fields from JSON</p>
             </div>
           </Button>
         </GradientCard>

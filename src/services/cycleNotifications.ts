@@ -1,8 +1,5 @@
-import { getCycles, Cycle } from '@/services/storage';
-import { findPeptideOrBlend } from '@/data/blendAdapters';
-import { getCycleSuggestion } from '@/data/cycleSuggestions';
+import { getCycles, getNotificationSettings, getStoredData, setStoredData, STORAGE_KEYS } from '@/services/storage';
 import { showNotification, isNotificationSupported } from '@/services/notifications';
-import { getStoredData } from '@/services/storage';
 import type { DailyDoseEntry } from '@/hooks/useDailyDoses';
 import { getCycleProgress } from '@/lib/cycleProgress';
 
@@ -15,18 +12,13 @@ interface SentNotification {
 }
 
 function getSentNotifications(): SentNotification[] {
-  try {
-    const stored = localStorage.getItem(CYCLE_NOTIFICATION_KEY);
-    return stored ? JSON.parse(stored) : [];
-  } catch {
-    return [];
-  }
+  return getStoredData<SentNotification[]>(CYCLE_NOTIFICATION_KEY, []);
 }
 
 function markNotificationSent(cycleId: string, type: 'warning' | 'overdue'): void {
   const sent = getSentNotifications();
   sent.push({ cycleId, type, sentAt: new Date().toISOString() });
-  localStorage.setItem(CYCLE_NOTIFICATION_KEY, JSON.stringify(sent));
+  setStoredData(CYCLE_NOTIFICATION_KEY, sent);
 }
 
 function wasNotificationSent(cycleId: string, type: 'warning' | 'overdue'): boolean {
@@ -37,45 +29,17 @@ function wasNotificationSent(cycleId: string, type: 'warning' | 'overdue'): bool
   );
 }
 
-
-
-
-function getProtocolForCycle(cycle: Cycle): { maxDays: number; breakDays: number } | null {
-  // Try peptide cycleProtocol first
-  const peptide = findPeptideOrBlend(cycle.peptideId);
-  if (peptide?.cycleProtocol) {
-    return peptide.cycleProtocol;
-  }
-
-  // Fall back to cycle suggestions (covers blends)
-  const suggestion = getCycleSuggestion(cycle.peptideId);
-  if (suggestion?.protocols?.length) {
-    const proto = suggestion.protocols[0];
-    return { maxDays: proto.cycleDuration, breakDays: proto.breakDuration };
-  }
-
-  // Use the cycle's own planned duration as last resort
-  if (cycle.plannedDuration > 0) {
-    return { maxDays: cycle.plannedDuration, breakDays: cycle.breakDuration };
-  }
-
-  return null;
-}
-
 export function checkCycleNotifications(): void {
-  if (!isNotificationSupported() || Notification.permission !== 'granted') return;
+  if (!getNotificationSettings().enabled || !isNotificationSupported() || Notification.permission !== 'granted') return;
 
   const cycles = getCycles();
   // Logged doses drive cycle progress so a paused/skipped schedule doesn't
   // trigger end-of-cycle alerts based on wall-clock time alone.
-  const doses = getStoredData<DailyDoseEntry[]>('peptide-daily-doses', []);
+  const doses = getStoredData<DailyDoseEntry[]>(STORAGE_KEYS.DAILY_DOSES, []);
 
   cycles
-    .filter(c => c.status === 'active')
+    .filter(c => c.status === 'active' && c.plannedDuration > 0)
     .forEach(cycle => {
-      const protocol = getProtocolForCycle(cycle);
-      if (!protocol) return;
-
       const progress = getCycleProgress(cycle, doses);
       const dosesRemaining = progress.dosesPlanned - progress.dosesLogged;
       const warningThreshold = Math.max(1, Math.floor(progress.dosesPlanned * 0.15));
@@ -83,24 +47,22 @@ export function checkCycleNotifications(): void {
       // Warning: 85% of planned doses logged
       if (dosesRemaining <= warningThreshold && dosesRemaining > 0) {
         if (!wasNotificationSent(cycle.id, 'warning')) {
-          showNotification(`⏰ ${cycle.peptideName} — Cycle Ending Soon`, {
-            body: `${dosesRemaining} dose${dosesRemaining > 1 ? 's' : ''} left in your ${progress.dosesPlanned}-dose cycle. Plan your ${protocol.breakDays}-day break.`,
+          const notification = showNotification('PSA reminder', {
+            body: 'Open the app to review your tracking history.',
             tag: `cycle-warning-${cycle.id}`,
-            requireInteraction: true,
           });
-          markNotificationSent(cycle.id, 'warning');
+          if (notification) markNotificationSent(cycle.id, 'warning');
         }
       }
 
       // Overdue: all planned doses logged
       if (progress.isOverdue) {
         if (!wasNotificationSent(cycle.id, 'overdue')) {
-          showNotification(`🛑 ${cycle.peptideName} — Cycle Complete`, {
-            body: `You've logged all ${progress.dosesPlanned} planned doses. Take a ${protocol.breakDays}-day break to maintain receptor sensitivity and safety.`,
+          const notification = showNotification('PSA reminder', {
+            body: 'Open the app to review your tracking history.',
             tag: `cycle-overdue-${cycle.id}`,
-            requireInteraction: true,
           });
-          markNotificationSent(cycle.id, 'overdue');
+          if (notification) markNotificationSent(cycle.id, 'overdue');
         }
       }
     });

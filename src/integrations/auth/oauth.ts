@@ -31,9 +31,7 @@ export type SignInResult = {
  * Starts an OAuth sign-in against the project's own Supabase Auth.
  *
  * Supabase performs a full-page redirect to the provider and back to
- * `redirectTo`. The client picks the session up from the URL fragment on
- * return (`detectSessionInUrl`, on by default), so there is no token
- * hand-off to perform here.
+ * `redirectTo`. The callback page exchanges the PKCE code for a session.
  */
 export async function signInWithOAuth(
   provider: SupportedProvider,
