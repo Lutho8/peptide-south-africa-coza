@@ -33,7 +33,7 @@ const staticRoutes = [
 const peptides = [
   "bpc-157","tb-500","retatrutide","tirzepatide","ipamorelin","cjc-1295",
   "ghk-cu","epitalon","ss-31","semax","selank","thymosin-alpha-1",
-  "pt-141","dsip","semaglutide",
+  "pt-141","dsip","semaglutide","eloralintide",
 ];
 const categories = [
   "healing","weight-loss","longevity","cognitive","immune",
