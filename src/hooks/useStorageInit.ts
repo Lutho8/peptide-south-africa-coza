@@ -16,24 +16,25 @@ export function useStorageInit() {
     initializeStorage();
     startOfflineQueueWatcher();
 
-    registerServiceWorker().then(async () => {
-      await syncRemindersToIndexedDB();
-      await forceSyncAndCheck();
-      // Schedule per-cycle reminders from current cycles + logged doses.
-      const cycles = getCycles();
-      const doses = getStoredData<DailyDoseEntry[]>(STORAGE_KEYS.DAILY_DOSES, []);
-      await scheduleAllCycleReminders(cycles, doses);
-    });
-
-    const reschedule = async () => {
-      try {
+    let active = true;
+    let queuedReschedule = Promise.resolve();
+    const reschedule = () => {
+      queuedReschedule = queuedReschedule.then(async () => {
+        if (!active) return;
         const cycles = getCycles();
         const doses = getStoredData<DailyDoseEntry[]>(STORAGE_KEYS.DAILY_DOSES, []);
         await scheduleAllCycleReminders(cycles, doses);
-      } catch (err) {
-        console.warn('cycle reminder reschedule failed', err);
-      }
+      }).catch((error) => console.warn('cycle reminder reschedule failed', error));
     };
+
+    void registerServiceWorker().then(async () => {
+      if (!active) return;
+      await syncRemindersToIndexedDB();
+      await forceSyncAndCheck();
+      reschedule();
+    });
+
+    window.addEventListener('rtd:tracking-periods-changed', reschedule);
     window.addEventListener('rtd:dose-logged', reschedule);
     window.addEventListener('rtd:stack-changed', reschedule);
 
@@ -42,6 +43,8 @@ export function useStorageInit() {
     }
 
     return () => {
+      active = false;
+      window.removeEventListener('rtd:tracking-periods-changed', reschedule);
       window.removeEventListener('rtd:dose-logged', reschedule);
       window.removeEventListener('rtd:stack-changed', reschedule);
     };

@@ -14,7 +14,12 @@ describe('saved calculator units', () => {
     expect(screen.getByLabelText('Amount unit')).toHaveTextContent('mcg');
     expect(screen.getByLabelText('Prescribed or recorded dose')).toHaveValue(500);
     fireEvent.click(screen.getByLabelText('Barrel capacity'));
-    fireEvent.click(screen.getByRole('option', { name: '1 mL', exact: true }));
+    fireEvent.click(screen.getByRole('option', { name: '1 mL' }));
+    expect(screen.queryByText('U-100 barrel marking')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Smallest marked increment (units)'), { target: { value: '2' } });
+    expect(screen.getByText(/falls between the markings/)).toBeInTheDocument();
+    expect(screen.queryByText('U-100 barrel marking')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Smallest marked increment (units)'), { target: { value: '1' } });
     expect(screen.getAllByText('5 units').length).toBeGreaterThan(0);
     expect(screen.getByText('0.5 mg / 500 mcg')).toBeInTheDocument();
   });
@@ -25,7 +30,7 @@ describe('saved calculator units', () => {
   it('shows a product reference without prefilling a dose or escalating it with experience level', () => {
     state.unit = undefined; render(<MeasurementToolScreen calculatorOnly />);
     fireEvent.click(screen.getByLabelText('Compound or recorded plan'));
-    fireEvent.click(screen.getByRole('option', { name: 'Semaglutide', exact: true }));
+    fireEvent.click(screen.getByRole('option', { name: 'Semaglutide' }));
     expect(screen.getByText(/0.25 mg under the skin once weekly/)).toBeInTheDocument();
     expect(screen.getByLabelText('Prescribed or recorded dose')).toHaveValue(null);
     fireEvent.change(screen.getByLabelText('Prescribed or recorded dose'), { target: { value: '0.25' } });

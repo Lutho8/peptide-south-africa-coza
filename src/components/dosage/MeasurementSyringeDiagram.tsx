@@ -17,7 +17,7 @@ const BARREL_WIDTH = 284;
 const BARREL_HEIGHT = 44;
 
 function formatMark(value: number): string {
-  return formatMeasurementNumber(value, 4);
+  return formatMeasurementNumber(value, 8);
 }
 
 export function MeasurementSyringeDiagram({

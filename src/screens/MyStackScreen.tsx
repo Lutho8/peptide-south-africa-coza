@@ -133,9 +133,9 @@ function StackItemCard({ peptide, dose, frequency, peptideId, cycle, doses, isEd
           <div className="mt-3 space-y-2">
             <div className="flex items-center justify-between text-xs">
               <span className="text-muted-foreground">
-                Dose {cycleInfo.dosesLogged}/{cycleInfo.dosesPlanned} logged
+                {cycleInfo.dosesLogged} logged · {cycleInfo.dosesPlanned} planned
                 {cycleInfo.dosesBehind > 0 && cycle.status === 'active' && (
-                  <span className="ml-1 text-amber-400">· {cycleInfo.dosesBehind} behind</span>
+                  <span className="ml-1 text-amber-400">· {cycleInfo.dosesBehind} without a log</span>
                 )}
               </span>
               <Badge
@@ -670,7 +670,7 @@ export function MyStackScreen() {
         <div>
           <h3 className="text-lg font-semibold text-foreground mb-3">Recorded tracking periods</h3>
           <div className="space-y-2">
-            {cycles.filter(c => c.status === 'active' || c.status === 'break').map((cycle) => {
+            {cycles.map((cycle) => {
               const info = computeCycleProgress(cycle, doses);
               return (
                 <GradientCard key={cycle.id} className="p-3">
@@ -681,7 +681,7 @@ export function MyStackScreen() {
                     </div>
                     <StatusBadge status={cycle.status} />
                   </div>
-                  <div className="w-full h-1.5 rounded-full bg-muted">
+                  {cycle.status !== 'completed' && <div className="w-full h-1.5 rounded-full bg-muted">
                     <div
                       className={cn(
                         "h-full rounded-full transition-all",
@@ -689,9 +689,11 @@ export function MyStackScreen() {
                       )}
                       style={{ width: `${Math.min(info.progress, 100)}%` }}
                     />
-                  </div>
+                  </div>}
                   <p className="text-[10px] text-muted-foreground mt-1">
-                    {info.dosesLogged}/{info.dosesPlanned} entries logged · day {info.calendarDays + 1}
+                    {cycle.status === 'completed'
+                      ? `Started ${cycle.startDate} · ${cycle.plannedDuration} days planned`
+                      : `${info.dosesLogged} logged · ${info.dosesPlanned} planned · day ${info.calendarDays + 1}`}
                     {cycle.breakDuration > 0 ? ` · ${cycle.breakDuration}d recorded pause` : ''}
                   </p>
                 </GradientCard>

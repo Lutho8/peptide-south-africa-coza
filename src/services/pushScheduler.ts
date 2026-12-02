@@ -488,7 +488,7 @@ async function removeCycleReminders(cycleId: string): Promise<void> {
     req.onerror = () => reject(req.error);
     req.onsuccess = () => {
       const cursor = req.result;
-      if (!cursor) return resolve();
+      if (!cursor) return;
       const value = cursor.value as ScheduledReminder;
       if (value.cycleId === cycleId && (value.mode === 'computed' || value.id.startsWith(`cycle:${cycleId}:`))) {
         cursor.delete();
@@ -496,13 +496,15 @@ async function removeCycleReminders(cycleId: string): Promise<void> {
       cursor.continue();
     };
     tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
   });
 }
 
 export async function scheduleCycleReminders(cycle: Cycle, doses: DailyDoseEntry[]): Promise<void> {
   await removeCycleReminders(cycle.id);
 
-  if (!cycle.reminderEnabled) {
+  if (cycle.status !== 'active' || !cycle.reminderEnabled) {
     notifyServiceWorker('SYNC_REMINDERS');
     return;
   }
@@ -512,12 +514,6 @@ export async function scheduleCycleReminders(cycle: Cycle, doses: DailyDoseEntry
   const doseTimes = cycle.doseTimes ?? [];
 
   if (doseTimes.length === 0) {
-    notifyServiceWorker('SYNC_REMINDERS');
-    return;
-  }
-
-  // Cycle paused → record disabled placeholders so popover can read state.
-  if (cycle.status === 'break') {
     notifyServiceWorker('SYNC_REMINDERS');
     return;
   }
@@ -549,7 +545,6 @@ export async function scheduleCycleReminders(cycle: Cycle, doses: DailyDoseEntry
 
 export async function scheduleAllCycleReminders(cycles: Cycle[], doses: DailyDoseEntry[]): Promise<void> {
   for (const c of cycles) {
-    if (c.status === 'completed') continue;
     try {
       await scheduleCycleReminders(c, doses);
     } catch (err) {
