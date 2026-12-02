@@ -61,6 +61,8 @@ export interface Cycle {
   reminderEnabled?: boolean;
   /** Lead-time minutes before scheduled dose. */
   reminderLeadMinutes?: number;
+  endedBefore?: string;
+  previousPeriodId?: string;
   /** Cloud conflict-resolution timestamp; not customer-facing. */
   updatedAt?: string;
 }

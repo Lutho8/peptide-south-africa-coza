@@ -1,3 +1,4 @@
+import { useMeasurementPresets } from '@/hooks/useMeasurementPresets';
 import { useState, useMemo, useEffect } from 'react';
 import { GradientCard } from '@/components/ui/GradientCard';
 import { peptides, getCategoryLabel } from '@/data/peptides';
@@ -29,7 +30,6 @@ import {
   deleteScheduledReminder,
   ScheduledReminder,
   getNotificationSettings,
-  getDosagePresets,
   saveDosagePreset,
   deleteDosagePreset,
   DosagePreset,
@@ -118,12 +118,11 @@ export function DosageScreen() {
   const [reminders, setReminders] = useState<ScheduledReminder[]>([]);
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
   const [settingsSaved, setSettingsSaved] = useState(false);
-  const [presets, setPresets] = useState<DosagePreset[]>([]);
+  const { presets, syncFailed } = useMeasurementPresets();
 
   // Load reminders and notification status on mount
   useEffect(() => {
     setReminders(getScheduledReminders());
-    setPresets(getDosagePresets());
     const permission = getNotificationPermission();
     const settings = getNotificationSettings();
     setNotificationsEnabled(permission === 'granted' && settings.enabled);
@@ -290,7 +289,6 @@ export function DosageScreen() {
       createdAt: new Date().toISOString(),
     };
     saveDosagePreset(preset);
-    setPresets(getDosagePresets());
     toast.success(`Preset "${preset.name}" saved`);
   };
 
@@ -306,7 +304,6 @@ export function DosageScreen() {
 
   const handleDeletePreset = (id: string, name: string) => {
     deleteDosagePreset(id);
-    setPresets(getDosagePresets());
     toast.info(`Deleted "${name}"`);
   };
 
@@ -534,6 +531,7 @@ export function DosageScreen() {
               <Save size={12} /> Save current
             </Button>
           </div>
+          {syncFailed && <p role="status" className="text-xs text-muted-foreground">Preset sync is unavailable. Showing saved device presets.</p>}
           {presets.length === 0 ? (
             <p className="text-[11px] text-muted-foreground italic">No presets yet. Save your current setup to reuse it.</p>
           ) : (
@@ -984,7 +982,7 @@ export function DosageScreen() {
                     </div>
 
                     {getAvailableRoutes(peptide.id).length > 0 && (
-                      <DosingSchedule peptideId={peptide.id} tier={experienceLevel as any} />
+                      <DosingSchedule peptideId={peptide.id} tier={experienceLevel} />
                     )}
 
                     <PeptideSyringeVisual

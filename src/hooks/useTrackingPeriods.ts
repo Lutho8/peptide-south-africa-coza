@@ -13,6 +13,8 @@ type TrackingPeriodRow = {
   recorded_frequency: string;
   start_date: string;
   planned_duration_days: number;
+  ended_before: string | null;
+  previous_period_id: string | null;
   recorded_pause_days: number;
   status: string;
   notes: string | null;
@@ -46,6 +48,8 @@ function rowToCycle(row: TrackingPeriodRow): Cycle {
     frequency: row.recorded_frequency,
     startDate: row.start_date,
     plannedDuration: row.planned_duration_days,
+    endedBefore: row.ended_before ?? undefined,
+    previousPeriodId: row.previous_period_id ?? undefined,
     breakDuration: row.recorded_pause_days,
     status: row.status as Cycle['status'],
     notes: row.notes || undefined,
@@ -122,7 +126,11 @@ export function useTrackingPeriods() {
       const cloud = ((data || []) as TrackingPeriodRow[]).map(rowToCycle);
       const merged = new Map<string, Cycle>();
       cloud.forEach((period) => merged.set(period.id, period));
-      local.forEach((period) => merged.set(period.id, merged.has(period.id) ? newest(period, merged.get(period.id)!) : period));
+      local.forEach((period) => {
+        const remote = merged.get(period.id);
+        // A closed predecessor is historical even if another device has a newer local timestamp.
+        merged.set(period.id, remote?.endedBefore ? remote : remote ? newest(period, remote) : period);
+      });
       const combined = [...merged.values()].sort((a, b) => b.startDate.localeCompare(a.startDate));
 
       const cloudById = new Map(cloud.map((period) => [period.id, period]));
