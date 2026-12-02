@@ -212,6 +212,7 @@ export function getCycles(): Cycle[] {
 
 export function replaceCycles(cycles: Cycle[]): void {
   setStoredData(STORAGE_KEYS.CYCLES, cycles);
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('rtd:tracking-periods-changed'));
 }
 
 // Fire-and-forget audit hook. Dynamic import avoids pulling supabase into any
@@ -457,6 +458,7 @@ export interface DosagePreset {
   scheduleDetails?: string;
   /** Physical barrel capacity selected when the preset was saved. */
   barrelCapacityMl?: string;
+  markIncrement?: string;
   /** Controls explanation density only; it must never change an amount. */
   guidanceMode?: 'beginner' | 'intermediate' | 'athlete';
   createdAt: string;

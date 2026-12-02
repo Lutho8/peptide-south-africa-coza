@@ -62,6 +62,8 @@ describe('MeasurementToolScreen', () => {
     expect(screen.getByRole('button', { name: /Biohacker/i })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Verified BPC setup' }));
+    expect(screen.queryByText('U-40 barrel marking')).toBeNull();
+    fireEvent.change(screen.getByLabelText('Smallest marked increment (units)'), { target: { value: '1' } });
 
     expect(screen.getAllByText('8 units').length).toBeGreaterThan(0);
     expect(screen.getByText(/1 mg ÷ 5 mg\/mL = 0.2 mL × 40 units\/mL/)).toBeInTheDocument();

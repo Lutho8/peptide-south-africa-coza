@@ -174,6 +174,11 @@ export function MeasurementToolScreen({ initialSection, onSectionChange, calcula
     });
   }, [barrelCapacityMl, diluentVolume, enteredAmount, enteredUnit, syringeType, vialAmount]);
 
+  const graduation = parsePositive(markIncrement);
+  const measurementChecked = Boolean(result?.fitsSelectedBarrel
+    && graduation <= result.maximumBarrelUnits
+    && isMeasurableMark(result.syringeUnits, graduation));
+
   useEffect(() => {
     if (!user || trackedForUser.current === user.id) return;
     trackedForUser.current = user.id;
@@ -265,13 +270,14 @@ export function MeasurementToolScreen({ initialSection, onSectionChange, calcula
     setScheduleMode(preset.scheduleMode || 'not-recorded');
     setScheduleDetails(preset.scheduleDetails || '');
     setBarrelCapacityMl(preset.barrelCapacityMl || '');
+    setMarkIncrement(preset.markIncrement || '');
     setGuidanceMode(preset.guidanceMode || 'intermediate');
     setSyringeType(preset.syringeType === 'u100' ? 'U-100' : preset.syringeType === 'u40' ? 'U-40' : '');
     toast.success(`Loaded ${preset.name}`);
   };
 
   const savePreset = () => {
-    if (!result || !syringeType || !result.fitsSelectedBarrel || (markIncrement && !isMeasurableMark(result.syringeUnits, Number(markIncrement)))) {
+    if (!result || !syringeType || !measurementChecked) {
       toast.error('Complete and verify the measurement before saving it.');
       return;
     }
@@ -289,6 +295,7 @@ export function MeasurementToolScreen({ initialSection, onSectionChange, calcula
       scheduleMode,
       scheduleDetails,
       barrelCapacityMl,
+      markIncrement,
       guidanceMode,
       createdAt: new Date().toISOString(),
     });
@@ -304,16 +311,16 @@ export function MeasurementToolScreen({ initialSection, onSectionChange, calcula
   };
 
   const saveMeasurementToJournal = async () => {
-    if (!user || !result || !syringeType || !result.fitsSelectedBarrel || (markIncrement && !isMeasurableMark(result.syringeUnits, Number(markIncrement)))) return;
+    if (!user || !result || !syringeType || !measurementChecked) return;
     const compoundName = selectedCompound?.name || 'Custom measurement';
-    const equation = `${formatNumber(result.targetAmountMg)} mg ÷ ${formatNumber(result.concentrationMgPerMl)} mg/mL = ${formatNumber(result.volumeMl)} mL × ${result.syringeUnitsPerMl} units/mL = ${formatNumber(result.syringeUnits, 2)} units`;
+    const equation = `${formatNumber(result.targetAmountMg)} mg ÷ ${formatNumber(result.concentrationMgPerMl)} mg/mL = ${formatNumber(result.volumeMl)} mL × ${result.syringeUnitsPerMl} units/mL = ${formatNumber(result.syringeUnits, 8)} units`;
     try {
       await createJournalEntry({
         user_id: user.id,
         entry_type: 'measurement',
         peptide_id: selectedCompoundId || null,
         title: `${compoundName} measurement`,
-        body: `Vial: ${vialAmount} mg; diluent: ${diluentVolume} mL; amount: ${enteredAmount} ${enteredUnit}.\n${equation}\n\nRecorded schedule: ${scheduleLabel}\nPhysical syringe: ${syringeType} · ${barrelCapacityMl} mL\n\nSaved from deterministic calculator values; this is not a dosing recommendation.`,
+        body: `Vial: ${vialAmount} mg; diluent: ${diluentVolume} mL; amount: ${enteredAmount} ${enteredUnit}.\n${equation}\n\nRecorded schedule: ${scheduleLabel}\nPhysical syringe: ${syringeType} · ${barrelCapacityMl} mL · smallest printed graduation ${markIncrement}\n\nSaved from deterministic calculator values; this is not a dosing recommendation.`,
       });
       void recordCompanionEvent(user.id, 'journal_entry_created', { entry_type: 'measurement' });
       toast.success('Measurement saved to your private journal.');
@@ -335,9 +342,9 @@ export function MeasurementToolScreen({ initialSection, onSectionChange, calcula
     recordedAmount: enteredAmount ? `${enteredAmount} ${enteredUnit}` : undefined,
     schedule: scheduleLabel === 'Schedule not recorded' ? undefined : scheduleLabel,
     syringe: syringeType && barrelCapacityMl ? `${syringeType} · ${barrelCapacityMl} mL` : syringeType || undefined,
-    calculatedUnits: result?.syringeUnits,
+    calculatedUnits: measurementChecked ? result?.syringeUnits : undefined,
     calculatedVolumeMl: result?.volumeMl,
-  }), [barrelCapacityMl, diluentVolume, enteredAmount, enteredUnit, result, scheduleLabel, syringeType, vialAmount]);
+  }), [barrelCapacityMl, diluentVolume, enteredAmount, enteredUnit, measurementChecked, result, scheduleLabel, syringeType, vialAmount]);
 
   const changeCompanionSection = (section: CompanionSection) => {
     setCompanionSection(section);
@@ -471,12 +478,12 @@ export function MeasurementToolScreen({ initialSection, onSectionChange, calcula
             <div className="space-y-2">
               <Label>Syringe scale</Label>
               <div className="grid grid-cols-2 gap-2" role="group" aria-label="Syringe scale">
-                {(['U-40', 'U-100'] as const).map((type) => <button key={type} type="button" aria-pressed={syringeType === type} onClick={() => { setSyringeType(type); setMarkIncrement(''); }} className={cn('min-h-14 rounded-xl border px-4 font-semibold transition', syringeType === type ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background text-foreground hover:border-primary/50')}>{type}<span className="mt-0.5 block text-[10px] font-normal opacity-80">{type === 'U-40' ? '40 units = 1 mL' : '100 units = 1 mL'}</span></button>)}
+                {(['U-40', 'U-100'] as const).map((type) => <button key={type} type="button" aria-pressed={syringeType === type} onClick={() => { if (type !== syringeType) { setSyringeType(type); setBarrelCapacityMl(''); setMarkIncrement(''); } }} className={cn('min-h-14 rounded-xl border px-4 font-semibold transition', syringeType === type ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-background text-foreground hover:border-primary/50')}>{type}<span className="mt-0.5 block text-[10px] font-normal opacity-80">{type === 'U-40' ? '40 units = 1 mL' : '100 units = 1 mL'}</span></button>)}
               </div>
             </div>
             <div className="space-y-2">
               <Label>Barrel capacity</Label>
-              <Select value={barrelCapacityMl} onValueChange={setBarrelCapacityMl}><SelectTrigger aria-label="Barrel capacity"><SelectValue placeholder="Select printed capacity" /></SelectTrigger><SelectContent><SelectItem value="0.3">0.3 mL</SelectItem><SelectItem value="0.5">0.5 mL</SelectItem><SelectItem value="1">1 mL</SelectItem></SelectContent></Select>
+              <Select value={barrelCapacityMl} onValueChange={(value) => { setBarrelCapacityMl(value); setMarkIncrement(''); }}><SelectTrigger aria-label="Barrel capacity"><SelectValue placeholder="Select printed capacity" /></SelectTrigger><SelectContent><SelectItem value="0.3">0.3 mL</SelectItem><SelectItem value="0.5">0.5 mL</SelectItem><SelectItem value="1">1 mL</SelectItem></SelectContent></Select>
             </div>
             <div className="space-y-2"><Label htmlFor="mark-increment">Smallest marked increment (units)</Label><Input id="mark-increment" type="number" inputMode="decimal" min="0" step="any" value={markIncrement} onChange={event => setMarkIncrement(event.target.value)} placeholder="Read your barrel, e.g. 0.5, 1 or 2" /><p className="text-sm text-muted-foreground">A fractional result is only measurable if your syringe has that marking. Do not round a dose to the nearest line.</p></div>
           </Card>
@@ -491,18 +498,19 @@ export function MeasurementToolScreen({ initialSection, onSectionChange, calcula
               ) : (
                 <div className="space-y-5">
                   <div className="grid grid-cols-2 gap-3">
-                    <ResultTile label={`${syringeType} barrel marking`} value={`${formatNumber(result.syringeUnits, 2)} units`} primary />
-                    <ResultTile label="Volume to measure" value={`${formatNumber(result.volumeMl)} mL`} primary />
+                    <ResultTile label="Calculated volume" value={`${formatNumber(result.volumeMl)} mL`} primary />
+                    {measurementChecked && <ResultTile label={`${syringeType} barrel marking`} value={formatNumber(result.syringeUnits, 8)} />}
                     <ResultTile label="Entered concentration" value={`${formatNumber(result.concentrationMgPerMl)} mg/mL`} />
                     <ResultTile label="Amount in this volume" value={`${formatNumber(result.targetAmountMg)} mg / ${formatNumber(result.targetAmountMg * 1000)} mcg`} />
                     <ResultTile label="Approx. measures per vial" value={String(usesPerVial)} />
                     <ResultTile label="Amount per syringe unit" value={`${formatNumber(result.concentrationMgPerMl * 1000 / result.syringeUnitsPerMl)} mcg`} />
                   </div>
-                  {markIncrement && !isMeasurableMark(result.syringeUnits, Number(markIncrement)) && <p role="alert" className="rounded-xl border border-destructive/30 p-3 text-sm">This result falls between the markings you entered. Do not estimate or round it. Ask your pharmacist to verify a measurable preparation and device.</p>}
-                  <MeasurementSyringeDiagram syringeType={syringeType} barrelCapacityMl={parsePositive(barrelCapacityMl)} units={result.syringeUnits} volumeMl={result.volumeMl} amountLabel={`${enteredAmount} ${enteredUnit}`} fitsSelectedBarrel={result.fitsSelectedBarrel} />
-                  <div className="rounded-xl border border-border bg-muted/30 p-3 text-sm"><p className="font-semibold text-foreground">Check the arithmetic</p><p className="mt-1 leading-relaxed text-muted-foreground">{formatNumber(result.targetAmountMg)} mg ÷ {formatNumber(result.concentrationMgPerMl)} mg/mL = {formatNumber(result.volumeMl)} mL × {result.syringeUnitsPerMl} units/mL = <strong className="text-foreground">{formatNumber(result.syringeUnits, 2)} units</strong>.</p></div>
+                  {!graduation && <p role="status" className="text-sm text-muted-foreground">Enter the smallest graduation printed on the syringe to check the barrel marking.</p>}
+                  {graduation > 0 && result.fitsSelectedBarrel && !measurementChecked && <p role="alert" className="rounded-xl border border-destructive/30 p-3 text-sm">This result falls between the markings you entered. Do not estimate or round it. Ask your pharmacist to verify a measurable preparation and device.</p>}
+                  {measurementChecked && <MeasurementSyringeDiagram syringeType={syringeType} barrelCapacityMl={parsePositive(barrelCapacityMl)} units={result.syringeUnits} volumeMl={result.volumeMl} amountLabel={`${enteredAmount} ${enteredUnit}`} fitsSelectedBarrel={result.fitsSelectedBarrel} />}
+                  {measurementChecked && <div className="rounded-xl border border-border bg-muted/30 p-3 text-sm"><p className="font-semibold text-foreground">Check the arithmetic</p><p className="mt-1 leading-relaxed text-muted-foreground">{formatNumber(result.targetAmountMg)} mg ÷ {formatNumber(result.concentrationMgPerMl)} mg/mL = {formatNumber(result.volumeMl)} mL × {result.syringeUnitsPerMl} units/mL = <strong className="text-foreground">{formatNumber(result.syringeUnits, 8)} units</strong>.</p></div>}
                   {!result.fitsSelectedBarrel && <div className="flex gap-2 rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-sm text-foreground"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" /><p>The result exceeds the selected barrel. Re-check the label, diluent, recorded amount, printed scale and capacity. The app will not choose a replacement.</p></div>}
-                  <div className="space-y-3 border-t border-border pt-4"><Label htmlFor="preset-name">Save this checked setup</Label><div className="flex gap-2"><Input id="preset-name" placeholder={`${selectedCompound?.shortName || 'Custom'} setup`} value={presetName} onChange={(event) => setPresetName(event.target.value)} /><Button type="button" disabled={!result.fitsSelectedBarrel || Boolean(markIncrement && !isMeasurableMark(result.syringeUnits, Number(markIncrement)))} onClick={savePreset}><Save className="mr-2 h-4 w-4" />Save</Button></div><Button type="button" variant="outline" className="w-full" disabled={!user || !result.fitsSelectedBarrel || Boolean(markIncrement && !isMeasurableMark(result.syringeUnits, Number(markIncrement)))} onClick={() => void saveMeasurementToJournal()}><Save className="mr-2 h-4 w-4" />Save measurement to private journal</Button></div>
+                  <div className="space-y-3 border-t border-border pt-4"><Label htmlFor="preset-name">Save this checked setup</Label><div className="flex gap-2"><Input id="preset-name" placeholder={`${selectedCompound?.shortName || 'Custom'} setup`} value={presetName} onChange={(event) => setPresetName(event.target.value)} /><Button type="button" disabled={!measurementChecked} onClick={savePreset}><Save className="mr-2 h-4 w-4" />Save</Button></div><Button type="button" variant="outline" className="w-full" disabled={!user || !measurementChecked} onClick={() => void saveMeasurementToJournal()}><Save className="mr-2 h-4 w-4" />Save measurement to private journal</Button><p className="text-xs text-muted-foreground">This saves a calculation. Use Daily Log to record what you took.</p></div>
                 </div>
               )}
             </div>

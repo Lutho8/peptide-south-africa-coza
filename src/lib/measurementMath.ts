@@ -57,7 +57,8 @@ export function formatMeasurementNumber(value: number, decimals = 4): string {
 export function isMeasurableMark(units: number, increment: number): boolean {
   if (![units, increment].every(value => Number.isFinite(value) && value > 0)) return false;
   const ticks = units / increment;
-  return Math.abs(ticks - Math.round(ticks)) < 1e-8;
+  const nearestTick = Math.round(ticks);
+  return nearestTick >= 1 && Math.abs(ticks - nearestTick) < 1e-8;
 }
 
 export function amountAtMark(vialAmountMg: number, diluentMl: number, units: number, syringeType: MeasurementSyringeType) {
