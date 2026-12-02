@@ -21,6 +21,7 @@ import { toast as sonnerToast } from 'sonner';
 import { recordStackChange, popLastChange, canUndo as canUndoStack } from '@/services/stackHistory';
 import { StackSyncBadge } from '@/components/sync/StackSyncBadge';
 import { Badge } from '@/components/ui/badge';
+import { TrackingPeriodRecords } from '@/components/doses/TrackingPeriodRecords';
 import { EditCyclePanel } from '@/components/doses/EditCyclePanel';
 import { AnimatePresence } from 'framer-motion';
 import { useDailyDoses, type DailyDoseEntry } from '@/hooks/useDailyDoses';
@@ -332,6 +333,7 @@ export function MyStackScreen() {
     error: periodsSyncError,
     createPeriod,
     updatePeriod,
+    refresh: refreshPeriods,
   } = useTrackingPeriods();
   const [editingCycleId, setEditingCycleId] = useState<string | null>(null);
   const { doses } = useDailyDoses();
@@ -696,6 +698,7 @@ export function MyStackScreen() {
                       : `${info.dosesLogged} logged · ${info.dosesPlanned} planned · day ${info.calendarDays + 1}`}
                     {cycle.breakDuration > 0 ? ` · ${cycle.breakDuration}d recorded pause` : ''}
                   </p>
+                  {user && <TrackingPeriodRecords cycle={cycle} userId={user.id} onRevised={refreshPeriods} />}
                 </GradientCard>
               );
             })}

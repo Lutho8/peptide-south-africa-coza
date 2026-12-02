@@ -11,6 +11,7 @@ const STORAGE_KEYS = {
   ACTIVE_STACK: 'peptide_app_active_stack',
   DAILY_DOSES: 'peptide-daily-doses',
   DOSAGE_PRESETS: 'peptide_app_dosage_presets',
+  DELETED_DOSAGE_PRESETS: 'peptide_app_deleted_dosage_presets',
 } as const;
 
 // ===== Per-user namespacing =====
@@ -474,10 +475,16 @@ export function saveDosagePreset(preset: DosagePreset): void {
   if (idx >= 0) presets[idx] = preset;
   else presets.unshift(preset);
   setStoredData(STORAGE_KEYS.DOSAGE_PRESETS, presets);
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('rtd:measurement-presets-changed'));
 }
 
 export function deleteDosagePreset(id: string): void {
+  if (getActiveUserId()) {
+    const deleted = getStoredData<string[]>(STORAGE_KEYS.DELETED_DOSAGE_PRESETS, []);
+    setStoredData(STORAGE_KEYS.DELETED_DOSAGE_PRESETS, [...new Set([...deleted, id])]);
+  }
   setStoredData(STORAGE_KEYS.DOSAGE_PRESETS, getDosagePresets().filter(p => p.id !== id));
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('rtd:measurement-presets-changed'));
 }
 
 // Most recent saved preset for a peptide, if any.

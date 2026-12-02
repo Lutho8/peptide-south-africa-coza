@@ -1,3 +1,4 @@
+import { useMeasurementPresets } from '@/hooks/useMeasurementPresets';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   AlertTriangle,
@@ -52,7 +53,6 @@ import {
   deleteDosagePreset,
   getActiveStack,
   getCalculatorSettings,
-  getDosagePresets,
   saveCalculatorSettings,
   saveDosagePreset,
   type ActiveStackItem,
@@ -127,7 +127,7 @@ export function MeasurementToolScreen({ initialSection, onSectionChange, calcula
   const [scheduleMode, setScheduleMode] = useState<MeasurementScheduleMode>('not-recorded');
   const [scheduleDetails, setScheduleDetails] = useState('');
   const [recordedItems, setRecordedItems] = useState<ActiveStackItem[]>(() => getActiveStack());
-  const [presets, setPresets] = useState<DosagePreset[]>(() => getDosagePresets());
+  const { presets, syncFailed } = useMeasurementPresets();
   const [presetName, setPresetName] = useState('');
   const [companionSection, setCompanionSection] = useState<CompanionSection>(calculatorOnly ? 'measure' : initialSection ?? initialCompanionSection);
   const trackedForUser = useRef<string | null>(null);
@@ -196,7 +196,6 @@ export function MeasurementToolScreen({ initialSection, onSectionChange, calcula
   useEffect(() => {
     const refresh = () => {
       setRecordedItems(getActiveStack());
-      setPresets(getDosagePresets());
     };
     refresh();
     window.addEventListener('rtd:cloud-hydrated', refresh);
@@ -299,14 +298,12 @@ export function MeasurementToolScreen({ initialSection, onSectionChange, calcula
       guidanceMode,
       createdAt: new Date().toISOString(),
     });
-    setPresets(getDosagePresets());
     setPresetName('');
     toast.success(`Saved ${name}`);
   };
 
   const removePreset = (preset: DosagePreset) => {
     deleteDosagePreset(preset.id);
-    setPresets(getDosagePresets());
     toast.info(`Removed ${preset.name}`);
   };
 
@@ -426,6 +423,7 @@ export function MeasurementToolScreen({ initialSection, onSectionChange, calcula
             <p className="text-xs text-muted-foreground">{selectedCompound ? `${selectedCompound.name} selected. Enter the exact values from its vial/COA and your established plan.` : 'Use custom when the item is not in the library.'}</p>
             {selectedCompound && <StartingDoseCard peptideId={selectedCompound.id} peptideName={selectedCompound.name} />}
 
+            {syncFailed && <p role="status" className="text-sm text-muted-foreground">Preset sync is unavailable. Your device copy is still available.</p>}
             {relevantPresets.length > 0 && (
               <div className="rounded-xl border border-border bg-muted/30 p-3">
                 <Label>Saved verified setups</Label>

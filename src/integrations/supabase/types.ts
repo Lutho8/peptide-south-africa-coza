@@ -1410,8 +1410,22 @@ type GeneratedDatabase = {
         }
         Relationships: []
       }
+      measurement_presets: {
+        Row: { user_id: string; preset_id: string; preset: Json | null }
+        Insert: { user_id: string; preset_id: string; preset?: Json | null }
+        Update: { user_id?: string; preset_id?: string; preset?: Json | null }
+        Relationships: []
+      }
+      tracking_period_entries: {
+        Row: { period_id: string; user_id: string; entry_date: string; entry_time: string; status: string }
+        Insert: { period_id: string; user_id: string; entry_date: string; entry_time: string; status: string }
+        Update: { period_id?: string; user_id?: string; entry_date?: string; entry_time?: string; status?: string }
+        Relationships: []
+      }
       tracking_periods: {
         Row: {
+          ended_before: string | null
+          previous_period_id: string | null
           created_at: string
           dose_times: string[]
           id: string
@@ -1435,6 +1449,8 @@ type GeneratedDatabase = {
           user_id: string
         }
         Insert: {
+          ended_before?: string | null
+          previous_period_id?: string | null
           created_at?: string
           dose_times?: string[]
           id?: string
@@ -1458,6 +1474,8 @@ type GeneratedDatabase = {
           user_id: string
         }
         Update: {
+          ended_before?: string | null
+          previous_period_id?: string | null
           created_at?: string
           dose_times?: string[]
           id?: string
@@ -1634,6 +1652,17 @@ type GeneratedDatabase = {
       [_ in never]: never
     }
     Functions: {
+      revise_tracking_period: {
+        Args: {
+          current_period_id: string
+          new_period_id: string
+          effective_date: string
+          new_amount: string
+          new_frequency: string
+          new_duration: number
+        }
+        Returns: undefined
+      }
       decrypt_credential: {
         Args: { encrypted_text: string; encryption_key: string }
         Returns: string
