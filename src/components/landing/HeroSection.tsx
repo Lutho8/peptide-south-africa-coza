@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { ArrowRight, BookOpenCheck, Check, Cloud, Rocket, ShieldCheck, ShoppingBag, Smartphone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { PhoneMockup } from './PhoneMockup';
 import { FloatingStatCards } from './FloatingStatCards';
 import { HeroCategoryBadges } from './HeroCategoryBadges';
@@ -15,6 +15,7 @@ import { recordStoreCtaClick } from '@/lib/storeCta';
 interface HeroSectionProps {
   onCategoryClick?: (category: PeptideCategory) => void;
   onSignInClick?: () => void;
+  onRecoverHistory?: () => void;
 }
 
 const SHOP_URL = getStoreCategoryHref('all', 'landing_hero');
@@ -31,7 +32,7 @@ const trustSignals = [
   { icon: Smartphone, label: 'Installable web app' },
 ];
 
-export function HeroSection({ onCategoryClick, onSignInClick }: HeroSectionProps) {
+export function HeroSection({ onCategoryClick, onSignInClick, onRecoverHistory }: HeroSectionProps) {
   const navigate = useNavigate();
   const { user } = useAuth();
 
@@ -93,7 +94,7 @@ export function HeroSection({ onCategoryClick, onSignInClick }: HeroSectionProps
                 className="min-h-14 w-full gap-2 rounded-2xl bg-primary px-6 text-base font-semibold text-primary-foreground shadow-[0_14px_32px_-18px_hsl(var(--primary)/0.9)] hover:bg-primary/95 sm:w-auto"
               >
                 <Rocket className="h-5 w-5" />
-                {user ? 'Open My Tracker' : 'Start Tracking Free'}
+                {user ? 'Open My Tracker' : 'Record an existing plan'}
                 <ArrowRight className="h-4 w-4" />
               </Button>
               <Button
@@ -112,6 +113,17 @@ export function HeroSection({ onCategoryClick, onSignInClick }: HeroSectionProps
                 </a>
               </Button>
             </motion.div>
+
+            <div className="mt-3 flex flex-wrap items-center gap-x-5">
+              <Link to="/research/compare" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-primary hover:underline">
+                <BookOpenCheck className="h-4 w-4" /> Explore the research
+              </Link>
+              {onRecoverHistory && (
+                <button type="button" onClick={onRecoverHistory} className="min-h-11 text-left text-sm font-semibold text-primary hover:underline">
+                  Sign in to recover my history
+                </button>
+              )}
+            </div>
 
             <div className="mt-6 flex flex-wrap gap-2">
               {trustSignals.map(({ icon: Icon, label }) => (

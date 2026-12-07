@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect, lazy, Suspense } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { format } from 'date-fns';
+import { consumeTrackerEntry } from '@/lib/trackerEntry';
 import { parseRecordedDose } from '@/lib/recordedDose';
 import { BottomNav } from '@/components/layout/BottomNav';
 import { AppHeader } from '@/components/layout/AppHeader';
@@ -49,7 +50,7 @@ interface IndexProps {
 
 const Index = ({ dashboardRoute = false }: IndexProps) => {
   useStorageInit();
-  const { addDose } = useDailyDoses();
+  const { addDose, doses, readStatus } = useDailyDoses();
   const { user, signOut, isLoading } = useAuth();
   const { isLoading: accessLoading } = useAccessControl();
   useProfileSync();
@@ -113,9 +114,9 @@ const Index = ({ dashboardRoute = false }: IndexProps) => {
     import('@/lib/onboardingProgress').then(({ markStep }) => markStep('account_created', { userId: user.id }));
   }, [user]);
 
-  // Show install onboarding once after signup, only on mobile and if not yet installed
+  // Defer the optional install prompt until the user has an entry.
   useEffect(() => {
-    if (!user) return;
+    if (!user || readStatus !== 'cloud' || doses.length === 0) return;
     try {
       const pending = localStorage.getItem('rtd-install-prompt-pending') === '1';
       if (!pending) return;
@@ -130,7 +131,7 @@ const Index = ({ dashboardRoute = false }: IndexProps) => {
     } catch {
       // Storage and display-mode APIs can be unavailable in hardened browsers.
     }
-  }, [user]);
+  }, [user, readStatus, doses.length]);
 
   const handleMarkDoseAsTaken = useCallback((peptideName: string, dose: string, time: string) => {
     const recordedDose = parseRecordedDose(dose);
@@ -173,6 +174,12 @@ const Index = ({ dashboardRoute = false }: IndexProps) => {
       window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
     } catch { /* URL state is an optional enhancement. */ }
   }, []);
+
+  useEffect(() => {
+    if (!dashboardRoute || !user || isLoading || accessLoading) return;
+    const entry = consumeTrackerEntry();
+    if (entry) openDashboardTab(entry);
+  }, [dashboardRoute, user, isLoading, accessLoading, openDashboardTab]);
 
   const openMeasurementSection = useCallback((section: CompanionSection) => {
     setShowResearch(false);

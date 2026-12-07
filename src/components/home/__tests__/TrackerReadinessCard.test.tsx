@@ -27,6 +27,13 @@ describe('first-week tracker readiness', () => {
     expect(props.onWorkspace).toHaveBeenCalledOnce();
   });
 
+  it('stops prompting for setup after the first two steps', () => {
+    renderCard({ recordedItems: 1, entryCount: 1 });
+
+    expect(screen.getByText(/your core tracker is ready/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /continue setup/i })).not.toBeInTheDocument();
+  });
+
   it('recognises returning users whose core cross-device setup is complete', () => {
     renderCard({ recordedItems: 2, entryCount: 12, enabledReminders: 1, inventoryItems: 3 });
 

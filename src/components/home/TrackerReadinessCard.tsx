@@ -27,12 +27,12 @@ export function TrackerReadinessCard({
 }: TrackerReadinessCardProps) {
   const steps = [
     { id: 'workspace', label: 'Record an existing plan', detail: 'Amounts and timing stay under your control.', done: recordedItems > 0, icon: ClipboardList, action: onWorkspace },
-    { id: 'daily_log', label: 'Save your first entry', detail: 'Creates your account-backed history.', done: entryCount > 0, icon: CalendarCheck2, action: onDailyLog },
+    { id: 'daily_log', label: 'Save your first entry', detail: 'See saved entries in Daily Log.', done: entryCount > 0, icon: CalendarCheck2, action: onDailyLog },
     { id: 'reminders', label: 'Enable a useful reminder', detail: 'Optional and editable at any time.', done: enabledReminders > 0, icon: Bell, action: onReminders },
-    { id: 'inventory', label: 'Add inventory details', detail: 'Track only stock you actually hold.', done: inventoryItems > 0, icon: Package, action: onInventory },
+    { id: 'inventory', label: 'Add inventory details', detail: 'Optional. Track stock you hold.', done: inventoryItems > 0, icon: Package, action: onInventory },
   ];
   const completed = steps.filter((step) => step.done).length;
-  const next = steps.find((step) => !step.done);
+  const next = steps.slice(0, 2).find((step) => !step.done);
   const progress = Math.round((completed / steps.length) * 100);
 
   return (
