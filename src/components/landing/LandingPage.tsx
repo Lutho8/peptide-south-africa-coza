@@ -8,6 +8,7 @@ import { SEOHead } from '@/components/seo/SEOHead';
 import { JsonLd, buildOrganizationSchema, buildWebSiteSchema, buildFAQSchema, buildLocalBusinessSchema } from '@/components/seo/JsonLd';
 import { faqCategories } from './FAQSection';
 
+import { setTrackerEntry } from '@/lib/trackerEntry';
 import { PeptideCategory } from '@/data/peptides';
 
 // Below-the-fold sections — lazy load to improve LCP/TBT
@@ -64,7 +65,13 @@ export function LandingPage({ openSignInOnLoad = false }: LandingPageProps) {
 
       <ErrorBoundary fallbackTitle="The landing page hit a snag">
         <main>
-          <HeroSection onCategoryClick={handleCategoryClick} onSignInClick={handleSignUpClick} />
+          <HeroSection onCategoryClick={handleCategoryClick} onSignInClick={() => {
+            setTrackerEntry('stack');
+            handleSignUpClick();
+          }} onRecoverHistory={() => {
+            setTrackerEntry('daily-log');
+            handleSignInClick();
+          }} />
 
           <SafeSection name="PWA Install Journey" enabled={LANDING_SECTIONS.pwaJourney} minH={2200} component={PWAInstallJourney} />
           <SafeSection name="Install Verification" enabled={LANDING_SECTIONS.pwaJourney} minH={800} component={InstallVerification} />
