@@ -24,6 +24,8 @@ import CategoryHubPage from "./pages/CategoryHubPage";
 import FAQPage from "./pages/FAQPage";
 import ConfessionsPage from "./pages/ConfessionsPage";
 import ResearchComparePage from "./pages/ResearchComparePage";
+import VialGuidePage from "./pages/VialGuidePage";
+import VialGuidesIndexPage from "./pages/VialGuidesIndexPage";
 
 export interface RenderResult {
   html: string;
@@ -58,6 +60,8 @@ export function render(url: string): RenderResult {
                 <Route path="/faq" element={<FAQPage />} />
                 <Route path="/confessions" element={<ConfessionsPage />} />
                 <Route path="/research/compare" element={<ResearchComparePage />} />
+                <Route path="/vial-guide/:slug" element={<VialGuidePage />} />
+                <Route path="/vial-guides" element={<VialGuidesIndexPage />} />
                 <Route path="/weight-loss-peptides-south-africa" element={<Navigate to="/" replace />} />
                 <Route path="/healing-peptides-south-africa" element={<Navigate to="/" replace />} />
                 <Route path="/anti-aging-peptides-south-africa" element={<Navigate to="/" replace />} />

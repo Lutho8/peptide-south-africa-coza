@@ -54,6 +54,7 @@ async function main() {
     ...peptides.map((s) => `/peptides/${s}`),
     ...categories.map((s) => `/categories/${s}`),
     ...guides.map((s) => `/guides/${s}`),
+    "/vial-guides", "/vial-guide/ggg-3-10mg", "/vial-guide/bpc-tb500-blend-10mg", "/vial-guide/tz-2-10mg", "/vial-guide/tesamorelin-5mg", "/vial-guide/kpv-5mg", "/vial-guide/klow-80mg", "/vial-guide/mots-c-10mg", "/vial-guide/ss-31-10mg", "/vial-guide/ghk-cu-50mg", "/vial-guide/selank-10mg", "/vial-guide/semax-10mg", "/vial-guide/epitalon-10mg", "/vial-guide/pinealon-10mg",
     ...blogSlugs().map((s) => `/blog/${s}`),
   ];
   console.log(`Prerendering ${routes.length} routes…`);

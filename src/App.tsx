@@ -31,6 +31,9 @@ const Welcome = lazy(() => import("./pages/Welcome"));
 const AuthCallback = lazy(() => import("./pages/AuthCallback"));
 const ResetPassword = lazy(() => import("./pages/ResetPassword"));
 const InstallPage = lazy(() => import("./pages/InstallPage"));
+const VialGuidePage = lazy(() => import("./pages/VialGuidePage"));
+const VialGuideCardPage = lazy(() => import("./pages/VialGuideCardPage"));
+const VialGuidesIndexPage = lazy(() => import("./pages/VialGuidesIndexPage"));
 const FAQPage = lazy(() => import("./pages/FAQPage"));
 const ConfessionsPage = lazy(() => import("./pages/ConfessionsPage"));
 const ResearchComparePage = lazy(() => import("./pages/ResearchComparePage"));
@@ -102,6 +105,9 @@ const App = () => {
                     <Route path="/confessions" element={<ConfessionsPage />} />
                     <Route path="/research/compare" element={<ResearchComparePage />} />
                     <Route path="/install" element={<InstallPage />} />
+                    <Route path="/vial-guide/:slug" element={<VialGuidePage />} />
+                    <Route path="/vial-guide/:slug/card" element={<VialGuideCardPage />} />
+                    <Route path="/vial-guides" element={<VialGuidesIndexPage />} />
                     {/* Goal-based SEO landing pages */}
                     <Route path="/weight-loss-peptides-south-africa" element={<Navigate to="/" replace />} />
                     <Route path="/healing-peptides-south-africa" element={<Navigate to="/" replace />} />
