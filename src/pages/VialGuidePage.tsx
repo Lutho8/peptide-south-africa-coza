@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, BookOpen, FlaskConical, ListChecks, ShoppingBag } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BookOpen, Download, FlaskConical, ListChecks, ShoppingBag } from 'lucide-react';
 import { AnimatedLogo } from '@/components/ui/AnimatedLogo';
 import { SEOHead } from '@/components/seo/SEOHead';
 import { ReconstitutionWizard } from '@/components/vialGuide/ReconstitutionWizard';
+import { ConcentrationCard } from '@/components/vialGuide/ConcentrationCard';
 import { fmt } from '@/components/vialGuide/SyringeDiagram';
 import { setTrackerEntry } from '@/lib/trackerEntry';
 import {
@@ -15,7 +16,6 @@ import {
   findVialGuide,
   vialGuideProductUrl,
   vialGuideReorderUrl,
-  vialGuideTable,
   type VialGuide,
 } from '@/data/vialGuides';
 import NotFound from './NotFound';
@@ -36,7 +36,6 @@ function Guide({ guide }: { guide: VialGuide }) {
   const unitsPerMl = syringe === 'U-40' ? 40 : 100;
   const concentration = guide.vialAmountMg / diluentMl;
   const tenUnitsMg = (10 / unitsPerMl) * concentration;
-  const table = useMemo(() => vialGuideTable(guide.vialAmountMg, diluentMl, unitsPerMl), [guide.vialAmountMg, diluentMl, unitsPerMl]);
   const entered = Number(amount.replace(',', '.'));
   const result = amount.trim() === '' ? null : calculateMeasurement({
     vialAmountMg: guide.vialAmountMg,
@@ -123,8 +122,13 @@ function Guide({ guide }: { guide: VialGuide }) {
 
       <main className="container mx-auto max-w-3xl space-y-6 px-4 py-6">
         <section className="rounded-3xl bg-sa-navy p-6 text-white shadow-lg">
-          <p className="text-sm font-semibold text-teal-200">Your vial guide from Peptide South Africa</p>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight">{title}</h1>
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <p className="text-sm font-semibold text-teal-200">Your vial guide from Peptide South Africa</p>
+              <h1 className="mt-2 text-3xl font-bold tracking-tight">{title}</h1>
+            </div>
+            <img src={`/vials/${guide.image}`} alt={`${guide.productName} vial from Peptide South Africa`} className="h-20 w-20 shrink-0 rounded-2xl bg-white object-cover sm:h-28 sm:w-28" />
+          </div>
           <p className="mt-3 text-base leading-relaxed text-white/85">
             First time? Follow the steps below one at a time. It takes about 10 minutes, and every step tells you exactly what to do.
           </p>
@@ -184,26 +188,10 @@ function Guide({ guide }: { guide: VialGuide }) {
         <section aria-labelledby="reference" className="space-y-4">
           <h2 id="reference" className="flex items-center gap-2 text-xl font-bold"><BookOpen className="h-5 w-5 text-primary" /> Quick reference</h2>
           <p className="text-sm text-muted-foreground">{guide.vialAmountMg} mg mixed with {fmt(diluentMl)} mL of water gives {fmt(concentration)} mg in every 1 mL.</p>
-          <table className="w-full overflow-hidden rounded-2xl border border-border text-sm">
-            <caption className="py-2 text-left text-sm font-semibold">Reference table: {guide.vialAmountMg} mg in {fmt(diluentMl)} mL, {syringe} syringe</caption>
-            <thead className="bg-sa-navy text-white">
-              <tr>
-                <th className="p-2 text-left">Units</th><th className="p-2 text-left">Volume</th>
-                {components.length > 0 ? components.map((c) => <th key={c.name} className="p-2 text-left">{c.name}</th>) : <th className="p-2 text-left">Amount of {guide.productName}</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {table.map((row) => (
-                <tr key={row.units} className="border-t border-border odd:bg-muted/40">
-                  <td className="p-2 font-semibold">{row.units}</td>
-                  <td className="p-2">{fmt(row.volumeMl, 3)} mL</td>
-                  {components.length > 0
-                    ? components.map((c) => <td key={c.name} className="p-2">{fmt((row.amountMg * c.mg) / guide.vialAmountMg, 3)} mg</td>)
-                    : <td className="p-2">{fmt(row.amountMg, 3)} mg</td>}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <ConcentrationCard guide={guide} syringe={syringe} />
+          <a href={`/vial-cards/${guide.slug}.png`} download className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border px-4 text-sm font-semibold text-primary hover:bg-secondary">
+            <Download className="h-4 w-4" /> Save this card to your phone
+          </a>
           <div className="rounded-2xl border border-border p-4">
             <h3 className="font-semibold">Storage</h3>
             <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
