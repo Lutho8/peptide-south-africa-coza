@@ -54,6 +54,7 @@ async function main() {
     ...peptides.map((s) => `/peptides/${s}`),
     ...categories.map((s) => `/categories/${s}`),
     ...guides.map((s) => `/guides/${s}`),
+    "/vial-guide/ggg-3-10mg", "/vial-guide/bpc-tb500-blend-10mg",
     ...blogSlugs().map((s) => `/blog/${s}`),
   ];
   console.log(`Prerendering ${routes.length} routes…`);
