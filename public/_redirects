@@ -1,11 +1,2 @@
-# SPA Fallback - all routes serve index.html
-/safety/*         /index.html   200
-/injection-sites  /index.html   200
-/injection-sites/* /index.html  200
-/analytics        /index.html   200
-/analytics/*      /index.html   200
-/inventory        /index.html   200
-/inventory/*      /index.html   200
-
-# Catch-all fallback
-/*                /index.html   200
+# Cloudflare Pages serves index.html for unknown routes (SPA fallback) because
+# there is no top-level 404.html; prerendered pages are served as static files.
