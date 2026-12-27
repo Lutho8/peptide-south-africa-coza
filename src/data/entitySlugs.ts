@@ -19,6 +19,15 @@ export const topPeptidesSlugs: Record<string, string> = {
   'eloralintide': 'eloralintide',
 };
 
+// Peptides the PSA store sells, mapped to the store's price page.
+export const storePricePages: Record<string, string> = {
+  'retatrutide': 'buy-retatrutide-south-africa',
+  'tirzepatide': 'buy-tirzepatide-south-africa',
+  'bpc-157': 'buy-bpc-157-south-africa',
+  'tb-500': 'buy-bpc-157-south-africa',
+  'ghk-cu': 'buy-ghk-cu-south-africa',
+};
+
 // Category slug → PeptideCategory mapping
 export const categorySlugs: Record<string, string> = {
   'healing': 'healing',
