@@ -1,7 +1,7 @@
 import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, ExternalLink, FlaskConical, Clock, Shield, BookOpen, AlertTriangle, Scale } from 'lucide-react';
 import { corePeptides, peptides, categoryConfig } from '@/data/peptides';
-import { topPeptidesSlugs, categorySlugs } from '@/data/entitySlugs';
+import { topPeptidesSlugs, categorySlugs, storePricePages } from '@/data/entitySlugs';
 import { SEOHead } from '@/components/seo/SEOHead';
 import { JsonLd, buildPeptideSchema } from '@/components/seo/JsonLd';
 import { Breadcrumbs } from '@/components/seo/Breadcrumbs';
@@ -80,6 +80,11 @@ export default function PeptideEntityPage() {
           <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-2">{peptide.name}</h1>
           {peptide.shortName !== peptide.name && (
             <p className="text-lg text-muted-foreground">Also known as: {peptide.shortName}</p>
+          )}
+          {storePricePages[slug] && (
+            <a href={`https://www.peptide-south-africa.com/${storePricePages[slug]}`} className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
+              {peptide.name} price in South Africa <ExternalLink size={14} />
+            </a>
           )}
         </header>
 
